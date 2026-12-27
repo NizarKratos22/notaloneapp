@@ -401,7 +401,7 @@ async function accountSheet() {
 }
 
 /* ---------- arriving ---------- */
-// #in=ticket from Google and co, #no=problem, #order=id after paying, #pay=id for a pretend payment, #who=f from the first page
+// #in=ticket from Google and co, #no=problem, #order=id after paying, #pay=id for a pretend payment, #who=f and #account from the first page
 async function arrive() {
   const [key, value = ''] = location.hash.slice(1).split('='); if (location.hash) history.replaceState(null, '', location.pathname);
   if (key === 'in') { try { const r = await api('ticket', { ticket: value }); token.set(r.token); me = r.me; } catch { return door('provider'); } }
@@ -409,6 +409,7 @@ async function arrive() {
   if (key === 'who' && ['f', 'm'].includes(value)) filter.gender = value;
   if (me && key === 'pay' && cfg.demo) return pretend(value);
   if (me && key === 'order' && value) return bought(value);
+  if (key === 'account' && me) { route(); return accountSheet(); }
   if (key === 'shop' && me?.status === 'verified' && me.done) { route(); return shopSheet(); }
   route();
 }

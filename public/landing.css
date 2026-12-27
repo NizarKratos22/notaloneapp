@@ -13,8 +13,9 @@
 html { scroll-behavior: smooth; }
 /* a flood fades only the text that lies in it, each piece when the edge passes it (--wait, from landing.js): fading --ink on the root would restyle every element on every frame */
 :root { transition: none; } .land .nav .brand, .land .nav nav > *, .tell h1, .tell .w, .more > p, .online { color: var(--ink); transition: color .08s var(--wait, 0s); } .more > .fine { color: var(--mist); }
-.land .nav { position: absolute; inset: 0 0 auto; z-index: 10; }
-@media (max-width: 699px) { .land .nav { gap: 6px; padding-inline: 14px; font-size: .95rem; } .land .nav nav { gap: 0; } .land .nav nav > a, .land .langs summary { padding: 0 8px; } .land .nav a[href^='#'] { display: none; } }
+.land .nav { position: absolute; inset: 0 0 auto; z-index: 10; } .land .nav nav, #door.me { min-width: 0; } .asking { visibility: hidden; }
+#door.me { gap: 8px; padding-inline: 4px 10px; font-weight: 600; } .me svg { flex: none; width: 38px; height: 38px; padding: 7px; border-radius: 50%; box-shadow: inset 0 0 0 3px; } .me bdi { min-width: 0; max-width: 11em; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+@media (max-width: 699px) { .land .nav { gap: 6px; padding-inline: 14px; font-size: .95rem; } .land .nav nav { gap: 0; } .land .nav nav > a, .land .langs summary { padding: 0 8px; } .land .nav a[href^='#'] { display: none; } #door.me { gap: 6px; padding-inline: 2px 0; } .me svg { width: 34px; height: 34px; } }
 @media (max-width: 350px) { .land .nav .brand .bw { display: none; } .land #under { translate: 0 14px; font-size: .77rem; } }
 
 /* the edge of the wheel, where one ground ends and the next begins */

@@ -98,6 +98,21 @@ addEventListener('load', () => setTimeout(() => import('/look/sound.js'), 1500))
 $('#sound').onclick = async e => { const b = e.currentTarget; if (!E.sound) await import('/look/sound.js'); // no waiting when it is here: an iPhone starts sound only inside the touch itself
   const on = E.sound.toggle(); b.setAttribute('aria-pressed', on); if (on) send(dial.value.id); };
 
+/* someone who is signed in finds their own sign and name where "Sign in" stood, and gets to their account with it */
+const door = $('#door'), signIn = door.textContent;
+async function whoIsHere() {
+  let me = null;
+  try {
+    const key = sessionStorage.getItem('token') ?? localStorage.getItem('token'); // where the app keeps it
+    if (key) { door.classList.add('asking'); const r = await fetch('/api/me', { headers: { authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(8000) }); if (r.ok) me = await r.json(); }
+  } catch {} // no network, or a browser that keeps nothing: "Sign in" stays
+  const name = document.createElement('bdi'); name.textContent = me?.name || door.dataset.account;
+  door.replaceChildren(...(me ? [E.glyph({ name: me.name ?? '', langs: me.langs, likes: me.interests }), name] : [signIn]));
+  door.href = door.pathname + (me ? '#account' : ''); door.classList.remove('asking'); door.classList.toggle('me', !!me);
+  me ? door.setAttribute('aria-label', `${door.dataset.account}: ${name.textContent}`) : door.removeAttribute('aria-label'); if (G.apex) again();
+}
+whoIsHere(); addEventListener('pageshow', e => { if (e.persisted) whoIsHere(); }); // back from the app, where they may have signed in or out
+
 /* who, then start: picking somebody only changes where Start leads */
 const who = $('#who'), picks = $$('a', who);
 function choose(i) { picks.forEach((a, k) => { a.setAttribute('aria-checked', k === i); a.tabIndex = k === i ? 0 : -1; }); who.style.removeProperty('--wait'); $('#start').href = picks[i].href; }
