@@ -22,6 +22,7 @@ export async function api(path, body) {
 /* One connection for matching and calls. `heard` gets every message, `dropped` is called when it ends without us asking. */
 let ws = null, ready = null;
 export const say = m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
+setInterval(() => say({ t: 'here' }), 3e5); // a free host sleeps when it hears nothing for 15 minutes, also during a long call
 addEventListener('offline', () => ws?.close()); // no network at all: do not wait for minutes to find out
 export const hangUpLine = () => { const s = ws; ws = ready = null; s?.close(); };
 export function connect({ heard, dropped }) {

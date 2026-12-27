@@ -1,24 +1,23 @@
 // Orka: pages, sign-in, 18+ check, shop and calls. Each part lives in its own file in lib/.
 import http from 'node:http';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
-import path from 'node:path';
-import { PORT, DATA, DEMO, ICE, RELAY, TRUST_PROXY, IP_HEADER, LANGS, INTERESTS, GENDERS, setSite, siteUrl } from './lib/config.js';
-import { q, sha, Fail, getUser, publicMe, deleteUser, limit, seen } from './lib/store.js';
+import { timingSafeEqual } from 'node:crypto';
+import { PORT, DEMO, ICE, RELAY, TRUST_PROXY, IP_HEADER, LANGS, INTERESTS, GENDERS, setSite, siteUrl } from './lib/config.js';
+import { q, ADMIN_KEY, keyFile, sha, Fail, getUser, publicMe, deleteUser, limit, seen } from './lib/store.js';
 import { settings, change } from './lib/settings.js';
 import { sendCode, checkCode, forgetCode, newSession, sessionUser, endSession, providers, startTrip, endTrip, useTicket, demoPerson, mailOn } from './lib/signin.js';
 import { birth, challenge, selfie, profile, queue, reports, decide, forget } from './lib/check.js';
 import { catalogue, buy, settle, settleByRef, getOrder, publicOrder, ordersOf, gemsOf, money, books, gift, markRefunded } from './lib/shop.js';
 import { flouciSigned, pretendPay, waitingForSeller } from './lib/gateways.js';
-import { attach, kick, onlineCount, recent } from './lib/calls.js';
+import { attach, kick, onlineCount, recent, resting } from './lib/calls.js';
+import { saved } from './lib/remote.js';
 import { now, stats, people, person } from './lib/desk.js';
 import { LOCALES, TEXT, FILES, PAGES, file, render, chooseLocale, locale, robots, sitemap, escHtml } from './lib/pages.js';
 
-const keyFile = path.join(DATA, 'admin-key.txt');
-if (!process.env.ADMIN_KEY && !existsSync(keyFile)) writeFileSync(keyFile, randomBytes(18).toString('base64url'));
-const ADMIN_KEY = process.env.ADMIN_KEY ?? readFileSync(keyFile, 'utf8').trim();
 if (!DEMO && ADMIN_KEY.length < 20) { console.error('ADMIN_KEY is too short: use at least 20 random characters, or leave it out and Orka makes one.'); process.exit(1); }
 const isAdmin = key => timingSafeEqual(Buffer.from(sha(String(key ?? ''))), Buffer.from(sha(ADMIN_KEY)));
+
+// Nobody hears 'done' before the separate database has it.
+const safe = () => saved().catch(() => { throw new Fail(503, 'server'); });
 
 /* ---------- what the pages can ask for ---------- */
 const enter = u => ({ token: newSession(u.id), me: publicMe(u) });
@@ -85,6 +84,7 @@ export const server = http.createServer(async (req, res) => {
   try {
     if (LOOK && FILES.has(url.slice(1))) { const f = file(url.slice(1)); return res.writeHead(200, { ...HEADERS, 'content-type': f.type }).end(f.body); }
     if (LOOK && url === '/robots.txt') return res.writeHead(200, { ...HEADERS, 'content-type': 'text/plain' }).end(robots());
+    if (resting) return url.startsWith('/api/') ? send(503, { error: 'server' }) : res.writeHead(503, { ...HEADERS, 'content-type': 'text/plain', 'retry-after': 5, refresh: 5 }).end('Orka...'); // the next Orka is starting
     if (LOOK && url === '/sitemap.xml') return res.writeHead(200, { ...HEADERS, 'content-type': 'application/xml' }).end(sitemap());
     if (LOOK && ['/', '/app', '/admin'].includes(url)) return go(`/${chooseLocale(req.headers.cookie, req.headers['accept-language'])}${url === '/' ? '' : url}`, { vary: 'cookie, accept-language' });
     const [, first, second = '', third, ...rest] = url.split('/');
@@ -96,18 +96,18 @@ export const server = http.createServer(async (req, res) => {
     // Sign-in companies: /auth/google starts, /auth/google/back returns
     if (GET && first === 'auth' && second && !rest.length) {
       if (third === undefined) { limit('trip:' + ip, 100, 6e5); const t = startTrip(second, locale(query.get('lang'))); return go(t.url, { 'set-cookie': `orka_trip=${t.state}; Path=/; Max-Age=900; HttpOnly; SameSite=Lax${secure}` }); }
-      if (third === 'back') { const r = await endTrip(second, query, cookie('orka_trip')); return go(`/${locale(r.lang ?? cookie('lang'))}/app#${r.ticket ? 'in=' + r.ticket : 'no=' + r.problem}`); }
+      if (third === 'back') { const r = await endTrip(second, query, cookie('orka_trip')); await safe(); return go(`/${locale(r.lang ?? cookie('lang'))}/app#${r.ticket ? 'in=' + r.ticket : 'no=' + r.problem}`); }
     }
     // Payment companies: a person coming back, or a message from the company itself
     if (first === 'pay' && !rest.length) {
-      if (GET && second === 'back' && third) { const o = await settle(third, true); return go(`/${locale(o?.lang)}/app#order=${o?.id ?? ''}`); }
+      if (GET && second === 'back' && third) { const o = await settle(third, true); await safe(); return go(`/${locale(o?.lang)}/app#order=${o?.id ?? ''}`); }
       if (GET && second === 'konnect') { // Konnect sends its own message here, and the person's browser too
-        const o = await settleByRef('konnect', query.get('payment_ref'), true);
+        const o = await settleByRef('konnect', query.get('payment_ref'), true); await safe();
         return (req.headers.accept ?? '').includes('text/html') ? go(`/${locale(o?.lang)}/app#order=${o?.id ?? ''}`) : send(200, { ok: true });
       }
       if (req.method === 'POST' && second === 'flouci') {
         const raw = await rawBody(req); if (!flouciSigned(raw, req.headers['x-flouci-signature'])) throw new Fail(400, 'bad');
-        await settleByRef('flouci', parse(raw).payment_id); return send(200, { ok: true });
+        await settleByRef('flouci', parse(raw).payment_id); await safe(); return send(200, { ok: true });
       }
     }
 
@@ -118,7 +118,8 @@ export const server = http.createServer(async (req, res) => {
     const body = GET ? {} : parse(await rawBody(req, key === 'POST /api/selfie' ? 1e6 : undefined));
     const user = list === member ? sessionUser(token) : null; if (list === member && !user) throw new Fail(401, 'signin'); // it may have ended while the body arrived
     if (user) seen(user);
-    send(200, await list[key]({ user, body, token, cookie, ip, query }));
+    const answer = await list[key]({ user, body, token, cookie, ip, query }); if (!GET) await safe();
+    send(200, answer);
   } catch (e) {
     if (!(e instanceof Fail)) console.error(e);
     if (res.headersSent) return res.destroy(); // never leave anyone waiting

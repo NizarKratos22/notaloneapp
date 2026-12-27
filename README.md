@@ -124,7 +124,8 @@ A line with nothing after the `=` counts as no line. This file will hold your se
 | `HOST` | Who can reach it. `127.0.0.1` means only this computer. | `127.0.0.1` |
 | `TRUST_PROXY` | `1` when an https server stands in front of Orka | off |
 | `IP_HEADER` | The header in which your host writes the visitor's address, when it has one of its own. On Render: `cf-connecting-ip` | none |
-| `DATA_DIR` | Where the database is kept | `data` |
+| `DATABASE_URL` | A separate Postgres database, for example at Supabase. For hosts that wipe their files. Needs `ADMIN_KEY` too. | the file `data/orka.db` |
+| `DATA_DIR` | Where the database file is kept | `data` |
 | `ADMIN_KEY` | Your own key for the admin page. At least 20 random characters: with a shorter one Orka does not start outside demo mode. | the key in `data/admin-key.txt` |
 | `ICE_SERVERS`, `FORCE_RELAY` | The TURN server, see "Putting it online" | none |
 | `TERMS_VERSION` | Date of the rules, privacy and purchase texts | `2026-12-27` |
@@ -190,22 +191,43 @@ The connection was tested with pretend companies only. Make one small real payme
 
 ## Putting it online
 
-### On Render
+### On Render, with a free database at Supabase
 
-The file `render.yaml` holds the settings, so there is little to type.
+Both are free. Render runs Orka, and Supabase keeps the accounts, gems, orders and reports. Render's free plan wipes its own files at every restart, so it needs the second one.
 
-1. At render.com press **New**, then **Blueprint**, and choose the GitHub repository. Render shows what it will create and what it costs each month. A plan that can keep files is needed: on the free one every account and order is lost when Orka restarts.
-2. Render asks for `BREVO_API_KEY` and `MAIL_FROM`. They come from a brevo.com account and send the sign-in codes. Without them nobody can sign in.
-3. When it runs, open the address Render gives you, ending in `.onrender.com`. The admin key is on Render under **Environment**, as `ADMIN_KEY`.
-4. For your own address, add oricalive.com under **Settings**, **Custom Domains**, then add the setting `SITE_URL` with `https://oricalive.com`.
+**First the database (supabase.com)**
 
-Each push to GitHub starts Orka again, which ends the calls of that moment. Render keeps a daily copy of the disk for 7 days. Points 5 to 7 below still count: the TURN server, your own backups, and reading what Orka prints.
+1. Make a new project. Region: **Central EU (Frankfurt)**, next to Render. Let it generate the database password and keep that password somewhere safe.
+2. Press **Connect** at the top and copy the text under **Session pooler**. The other two do not fit: the direct one does not work from Render.
+3. In that text, put your password in place of `[YOUR-PASSWORD]`. This is your `DATABASE_URL`. Whoever has it can read every account, so never put it in the code, on GitHub or in a chat.
 
-We read Render's own pages on 27 December 2026 and have not started Orka there yet. Render does not say in its pages how it passes on the visitor's address. If email codes stop with "too many tries" for everybody, that setting (`IP_HEADER`) is the place to look.
+**Then Orka (render.com)**
+
+4. Press **New**, then **Blueprint**, and choose the GitHub repository. The file `render.yaml` holds the other settings.
+5. Render asks for `DATABASE_URL`, `BREVO_API_KEY` and `MAIL_FROM`. The last two come from a brevo.com account and send the sign-in codes. Without them nobody can sign in.
+6. When it runs, open the address Render gives you, ending in `.onrender.com`. The admin key is on Render under **Environment**, as `ADMIN_KEY`.
+7. For your own address, add oricalive.com under **Settings**, **Custom Domains**, then add the setting `SITE_URL` with `https://oricalive.com`.
+
+Orka makes its own tables at Supabase, in a schema called `orka` that Supabase does not show to the outside.
+
+**How it works.** Orka works on a quick copy and sends every change to Supabase. Nobody is told "done" before Supabase has it: sign-ups, purchases, photos for the 18+ check, what the team decides. Matches, blocks and reports made during a call follow within about a second, so a sudden crash can lose that last second. If Supabase does not answer, Orka refuses new sign-ups and purchases until it does, and never starts with an empty list of people. Only one Orka can use the database at a time. Never put the real `DATABASE_URL` in the Orka on your computer. Do not change the tables by hand while Orka runs: use the admin page.
+
+**What free means**
+
+- Render sleeps after 15 minutes without visitors. The next one waits about a minute.
+- Render includes 5 GB of traffic a month. Without a card on file the site then stops until the next month.
+- Supabase pauses a project after about a week without use and sends an email first. Press **Resume project** there to go on. Nothing is lost.
+- Supabase keeps no safety copies on the free plan. Make your own, for example each week, with the program `pg_dump` from postgresql.org: `pg_dump "your DATABASE_URL" -n orka -f orka-backup.sql`. The privacy page promises a copy every day and that each one is erased after 30 days, so do that, or change the text, before you open.
+
+Each push to GitHub starts Orka again, which ends the calls of that moment.
+
+We read the pages of both companies on 27 December 2026 and tested this with a real Postgres on our own computer, with sudden stops in the middle of work. We have not started it at Render and Supabase yet. Render does not say in its pages how it passes on the visitor's address. If email codes stop with "too many tries" for everybody, that setting (`IP_HEADER`) is the place to look.
+
+To stay awake all the time, change `plan: free` to `plan: 0.5c-512mb` in `render.yaml` ($7 a month in December 2026). The database stays where it is.
 
 ### On your own server
 
-1. **A server and the address.** Point oricalive.com to a server with Node.js 22.13 or newer. Run one copy of Orka only: the waiting line and the photos live in its memory. Let the server start it again by itself after a crash or a restart.
+1. **A server and the address.** Point oricalive.com to a server with Node.js 22.13 or newer. Run one copy of Orka only: the waiting line lives in its memory. Let the server start it again by itself after a crash or a restart.
 2. **https.** Without it browsers do not open the camera. Put a web server such as Caddy in front of Orka and keep `HOST` as it is. With Caddy the whole file is:
 
        oricalive.com {
