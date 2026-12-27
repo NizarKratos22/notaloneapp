@@ -1,4 +1,4 @@
-/* Orka: the dial. One very large wheel under the thumb; only its top edge shows.
+/* Orkali: the dial. One very large wheel under the thumb; only its top edge shows.
    The same object carries the words on the first page, the filters before a call and the buttons in a call.
    Drag it 1:1, flick it, or tap a word, or use the arrow keys. Tapping is always enough. */
 (function () {

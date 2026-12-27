@@ -1,5 +1,5 @@
-/* Orka: colour. Every language owns a ground, an ink and two ring colours; the values live in style.css.
-   A person's screen wears the colour of the first language they speak, and Derja wears Orka's own blue.
+/* Orkali: colour. Every language owns a ground, an ink and two ring colours; the values live in style.css.
+   A person's screen wears the colour of the first language they speak, and Derja wears Orkali's own blue.
    When two people match, the other person's rings arrive in the colour of THEIR language. */
 import '/look/motion.js'; import '/look/water.js';
 const E = window.Echo, root = document.documentElement;

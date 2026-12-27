@@ -1,4 +1,4 @@
-/* Orka: the water.
+/* Orkali: the water.
    One equation draws everything. Each call is a wave: amplitude x rings. The waves are added,
    and colour appears only where the sum is louder than a threshold (the "threshold of hearing").
    - A call alone gets thinner with distance and dies in the dark.
@@ -41,7 +41,7 @@ float lensD(vec2 p){
   return (f - 1.) / max(length(g), 1e-5);
 }
 
-uniform vec4 uSign;                       // the mark of Orka: centre, radius, how much of it (0 water, 1 mark)
+uniform vec4 uSign;                       // the mark of Orkali: centre, radius, how much of it (0 water, 1 mark)
 /* a patch is where two circles overlap, with round tips. a, b: the circles, u, v: the tips, t: tip radius */
 float patchD(vec2 p, vec3 a, vec3 b, vec2 u, vec2 v, float t){
   vec2 da = p - a.xy, db = p - b.xy; float la = length(da), lb = length(db), ra = a.z - t, rb = b.z - t;

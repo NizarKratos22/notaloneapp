@@ -22,7 +22,7 @@ function frame() {
         <p class="err" id="wrong" role="alert"></p>
       </div>
       <label id="keys"><input type="checkbox" ${keysOn() ? 'checked' : ''}>${h('a_keys')}</label>
-      <svg class="mark" aria-hidden="true"><use href="/look/orka.svg#mark"/></svg>
+      <svg class="mark" aria-hidden="true"><use href="/look/orkali.svg#mark"/></svg>
     </section>`;
   $('#keys input').onchange = e => { localStorage.deskKeys = e.target.checked ? 'on' : 'off'; root.classList.toggle('nokeys', !e.target.checked); };
   root.classList.toggle('nokeys', !keysOn()); here = null;

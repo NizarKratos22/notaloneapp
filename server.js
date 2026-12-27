@@ -1,4 +1,4 @@
-// Orka: pages, sign-in, 18+ check, shop and calls. Each part lives in its own file in lib/.
+// Orkali: pages, sign-in, 18+ check, shop and calls. Each part lives in its own file in lib/.
 import http from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import { PORT, DEMO, ICE, RELAY, TRUST_PROXY, IP_HEADER, LANGS, INTERESTS, GENDERS, setSite, siteUrl } from './lib/config.js';
@@ -13,7 +13,7 @@ import { saved } from './lib/remote.js';
 import { now, stats, people, person } from './lib/desk.js';
 import { LOCALES, TEXT, FILES, PAGES, file, render, chooseLocale, locale, robots, sitemap, escHtml } from './lib/pages.js';
 
-if (!DEMO && ADMIN_KEY.length < 20) { console.error('ADMIN_KEY is too short: use at least 20 random characters, or leave it out and Orka makes one.'); process.exit(1); }
+if (!DEMO && ADMIN_KEY.length < 20) { console.error('ADMIN_KEY is too short: use at least 20 random characters, or leave it out and Orkali makes one.'); process.exit(1); }
 const isAdmin = key => timingSafeEqual(Buffer.from(sha(String(key ?? ''))), Buffer.from(sha(ADMIN_KEY)));
 
 // Nobody hears 'done' before the separate database has it.
@@ -26,7 +26,7 @@ const open = { // no session needed
   'GET /api/config': () => ({ demo: DEMO, ice: ICE, relay: RELAY, langs: LANGS, interests: INTERESTS, genders: GENDERS, signin: providers(), mail: mailOn, online: onlineCount(), ...catalogue() }),
   'POST /api/code': ({ body, ip }) => { limit('code:' + ip, 30, 6e5); return sendCode(body.email, TEXT[locale(body.lang)], ip); },
   'POST /api/login': ({ body, ip }) => { limit('login:' + ip, 60, 6e5); return enter(checkCode(body.email, body.code, body.id)); },
-  'POST /api/ticket': ({ body, cookie }) => enter(useTicket(body.ticket, cookie('orka_trip'))),
+  'POST /api/ticket': ({ body, cookie }) => enter(useTicket(body.ticket, cookie('orkali_trip'))),
   'POST /api/demo': () => enter(demoPerson()),
 };
 const member = {
@@ -84,7 +84,7 @@ export const server = http.createServer(async (req, res) => {
   try {
     if (LOOK && FILES.has(url.slice(1))) { const f = file(url.slice(1)); return res.writeHead(200, { ...HEADERS, 'content-type': f.type }).end(f.body); }
     if (LOOK && url === '/robots.txt') return res.writeHead(200, { ...HEADERS, 'content-type': 'text/plain' }).end(robots());
-    if (resting) return url.startsWith('/api/') ? send(503, { error: 'server' }) : res.writeHead(503, { ...HEADERS, 'content-type': 'text/plain', 'retry-after': 5, refresh: 5 }).end('Orka...'); // the next Orka is starting
+    if (resting) return url.startsWith('/api/') ? send(503, { error: 'server' }) : res.writeHead(503, { ...HEADERS, 'content-type': 'text/plain', 'retry-after': 5, refresh: 5 }).end('Orkali...'); // the next Orkali is starting
     if (LOOK && url === '/sitemap.xml') return res.writeHead(200, { ...HEADERS, 'content-type': 'application/xml' }).end(sitemap());
     if (LOOK && ['/', '/app', '/admin'].includes(url)) return go(`/${chooseLocale(req.headers.cookie, req.headers['accept-language'])}${url === '/' ? '' : url}`, { vary: 'cookie, accept-language' });
     const [, first, second = '', third, ...rest] = url.split('/');
@@ -95,8 +95,8 @@ export const server = http.createServer(async (req, res) => {
 
     // Sign-in companies: /auth/google starts, /auth/google/back returns
     if (GET && first === 'auth' && second && !rest.length) {
-      if (third === undefined) { limit('trip:' + ip, 100, 6e5); const t = startTrip(second, locale(query.get('lang'))); return go(t.url, { 'set-cookie': `orka_trip=${t.state}; Path=/; Max-Age=900; HttpOnly; SameSite=Lax${secure}` }); }
-      if (third === 'back') { const r = await endTrip(second, query, cookie('orka_trip')); await safe(); return go(`/${locale(r.lang ?? cookie('lang'))}/app#${r.ticket ? 'in=' + r.ticket : 'no=' + r.problem}`); }
+      if (third === undefined) { limit('trip:' + ip, 100, 6e5); const t = startTrip(second, locale(query.get('lang'))); return go(t.url, { 'set-cookie': `orkali_trip=${t.state}; Path=/; Max-Age=900; HttpOnly; SameSite=Lax${secure}` }); }
+      if (third === 'back') { const r = await endTrip(second, query, cookie('orkali_trip')); await safe(); return go(`/${locale(r.lang ?? cookie('lang'))}/app#${r.ticket ? 'in=' + r.ticket : 'no=' + r.problem}`); }
     }
     // Payment companies: a person coming back, or a message from the company itself
     if (first === 'pay' && !rest.length) {
@@ -130,7 +130,7 @@ attach(server);
 
 server.listen(PORT, process.env.HOST ?? '127.0.0.1', () => {
   setSite(`http://localhost:${server.address().port}`);
-  console.log(`Orka running: ${siteUrl()}\nAdmin page:    ${siteUrl()}/admin  (key: ${process.env.ADMIN_KEY ? 'the ADMIN_KEY setting' : keyFile})${DEMO ? '\nDEMO MODE: login codes show on screen and payments are pretend.' : ''}`);
+  console.log(`Orkali running: ${siteUrl()}\nAdmin page:    ${siteUrl()}/admin  (key: ${process.env.ADMIN_KEY ? 'the ADMIN_KEY setting' : keyFile})${DEMO ? '\nDEMO MODE: login codes show on screen and payments are pretend.' : ''}`);
   if (waitingForSeller) console.warn('Payments are off: fill in SELLER_NAME, SELLER_ADDRESS, SELLER_PHONE and SELLER_EMAIL. The law wants buyers to see them before paying.');
   if (!DEMO && !siteUrl().startsWith('https:')) console.warn('Set SITE_URL to the public https address, or sign-in and payments cannot come back.');
 });

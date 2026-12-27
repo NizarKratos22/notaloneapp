@@ -1,4 +1,4 @@
-/* Orka: the first page.
+/* Orkali: the first page.
    Touch a word on the white wheel: a call goes out from the finger, its language floods the page, and somebody answers. */
 import E, { setTone, dress, TONE } from '/look/tones.js';
 import '/look/calls.js'; import '/look/dial.js'; import '/look/room.js';
@@ -85,7 +85,7 @@ function makeDial() {
 }
 makeDial();
 /* once, by itself, so that people discover it: the reader's own language, then back to Derja.
-   The first touch, key or scroll stops it, and a colour that nobody chose (lent) goes back to Orka's own blue. */
+   The first touch, key or scroll stops it, and a colour that nobody chose (lent) goes back to Orkali's own blue. */
 const near = id => dial.btn.map((_, s) => s).filter(s => items[s % items.length].id === id).sort((a, b) => dist(a) - dist(b))[0];
 const dist = s => { const d = Math.abs(s - dial.slot); return Math.min(d, dial.slots - d); };
 function touch(id) { const s = near(id), r = dial.btn[s].getBoundingClientRect(); dial.goto(s, { x: E.clamp(r.left + r.width / 2, 0, innerWidth), y: r.top + r.height / 2 }); }

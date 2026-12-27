@@ -39,7 +39,7 @@ test('periods: the right number of days, the last one is today, and anything odd
   for (const [r, n] of [['7', 7], ['30', 30], ['91', 91], ['365', 365], ['', 30], ['constructor', 30], ['9999999', 30]]) { const s = await admin('stats?range=' + r); assert.equal(s.days.length, n); assert.equal(s.days.at(-1).day, tunisDay()); assert.equal(new Set(s.days.map(d => d.day)).size, n); }
 });
 test('the period before is only compared when it is whole, and an average starts on the first day', async () => {
-  const s = await admin('stats?range=30'); assert.equal(s.prev, null); assert.equal(s.total.active, s.days.at(-1).active); // Orka is one day old here, not thirty
+  const s = await admin('stats?range=30'); assert.equal(s.prev, null); assert.equal(s.total.active, s.days.at(-1).active); // Orkali is one day old here, not thirty
   q("INSERT INTO totals VALUES(?,'active',1)").run(tunisDay(Date.now() - 9 * 864e5)); assert.equal((await admin('stats?range=7')).prev, null); for (const [k, n] of [['calls', 40], ['active', 2]]) q('INSERT INTO totals VALUES(?,?,?)').run(tunisDay(Date.now() - 13 * 864e5), k, n);
   try { assert.equal((await admin('stats?range=7')).prev.calls, 40); assert.equal((await admin('stats?range=30')).prev, null); } finally { q('DELETE FROM totals WHERE day<?').run(tunisDay()); }
 });
@@ -127,6 +127,6 @@ test('a name is found with or without its accents and capitals, and Arabic too',
   const u = await named('Élodie'), v = await named('أميرة'); for (const find of ['Élodie', 'élodie', 'ELODIE', 'elod']) assert.deepEqual((await admin('people', { find })).people.map(p => p.id), [u.id], find); assert.ok((await admin('people', { find: 'أميرة' })).people.some(p => p.id === v.id));
 });
 test('a buyer who deleted the account is still a buyer', async () => { const u = await verified(), n = (await total()).buyers; await vip(u); await as(u)('delete', {}); assert.equal((await total()).buyers, n + 1); });
-test('an older database is not compared with days on which Orka did not count yet', async () => {
+test('an older database is not compared with days on which Orkali did not count yet', async () => {
   for (let i = 1; i < 80; i++) q("INSERT OR IGNORE INTO totals VALUES(date('now','-'||?||' days'),'joined',1)").run(i); const s = await admin('stats?range=30'); assert.equal(s.prev, null); assert.equal(s.total.active, s.days.at(-1).active); q("DELETE FROM totals WHERE day<?").run(tunisDay());
 });

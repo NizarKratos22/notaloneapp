@@ -11,7 +11,7 @@ test('visitors are told apart by the header of the host, and not by one they can
   assert.equal((await guess({ 'cf-connecting-ip': '203.0.113.5', 'x-forwarded-for': '198.51.100.99' })).code, 429); assert.equal((await guess({ 'cf-connecting-ip': '203.0.113.6' })).code, 401);
 });
 test('example numbers do not exist outside demo mode', async () => { const s = await req('/api/admin/stats?range=30&example=1', null, { 'x-admin-key': process.env.ADMIN_KEY }); assert.equal(s.total.joined, 0); assert.equal((await req('/api/admin/now', null, { 'x-admin-key': process.env.ADMIN_KEY })).demo, false); });
-test('render.yaml only uses settings that Orka knows, asks for a separate database on the free plan, and holds no key', () => {
+test('render.yaml only uses settings that Orkali knows, asks for a separate database on the free plan, and holds no key', () => {
   const y = file('render.yaml'), code = file('lib/config.js') + file('server.js') + file('lib/signin.js') + file('lib/store.js'), keys = [...y.matchAll(/key: (\w+)/g)].map(m => m[1]); assert.ok(keys.length > 6); for (const k of keys) assert.ok(new RegExp(`env\\.${k}\\b`).test(code), k);
   assert.match(y, /plan: free/); assert.doesNotMatch(y, /disk:/); for (const k of ['DATABASE_URL', 'BREVO_API_KEY', 'MAIL_FROM']) assert.match(y, new RegExp(`${k}, sync: false`)); assert.match(y, /ADMIN_KEY, generateValue: true/); assert.match(y, /DEMO, value: "0"/); JSON.parse(/ICE_SERVERS, value: '(.+?)'/.exec(y)[1]);
   for (const x of ['data/', '*.env', '*.db', '*.p8', 'node_modules/']) assert.ok(file('.gitignore').split('\n').includes(x), x);

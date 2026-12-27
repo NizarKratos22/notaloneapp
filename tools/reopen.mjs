@@ -1,6 +1,6 @@
 // Opens an account again that was closed as under 18 by mistake: node tools/reopen.mjs person@example.com
 // Instead of the email, the account number works too (the person sees it on the page that says the account is closed).
-// The person then gives the birth date again and does the whole 18+ check once more. Orka may keep running.
+// The person then gives the birth date again and does the whole 18+ check once more. Orkali may keep running.
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { DATA } from '../lib/config.js';

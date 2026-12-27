@@ -1,4 +1,4 @@
-/* Orka: sound. Off until the person turns it on. Everything is synthesised, nothing is downloaded.
+/* Orkali: sound. Off until the person turns it on. Everything is synthesised, nothing is downloaded.
    A call = the same beats you see travelling through the rings, low and long, in deep water.
    A match = two notes a few hertz apart. They beat against each other, the beating slows down, and stops:
    the ear hears the two calls slide into phase at the moment the eye sees it. */

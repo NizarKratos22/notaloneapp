@@ -1,7 +1,7 @@
 # Render (render.com) reads this file: New > Blueprint, then choose this repository. See "On Render" in README.md.
 services:
   - type: web
-    name: orka
+    name: orkali
     runtime: node
     region: frankfurt # the closest to Tunisia. It cannot be changed later.
     plan: free # it sleeps after 15 quiet minutes and wipes its files, so the accounts live in a separate database (DATABASE_URL)

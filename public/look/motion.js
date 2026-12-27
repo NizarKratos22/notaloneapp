@@ -1,4 +1,4 @@
-/* Orka: time.
+/* Orkali: time.
    One clock for everything that moves, springs that can be redirected at any instant,
    and Apple's momentum projection. Nothing here runs when nothing moves. */
 (function () {

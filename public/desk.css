@@ -1,4 +1,4 @@
-/* The desk, where the team runs Orka: a blue frame, a pale sheet with one round corner, and white cards. */
+/* The desk, where the team runs Orkali: a blue frame, a pale sheet with one round corner, and white cards. */
 .desk { --bar: 64px; --tint: color-mix(in srgb, var(--sea) 7%, #fff); --rule: color-mix(in srgb, var(--sea) 16%, #fff); --alarm: color-mix(in srgb, var(--a) 38%, #fff); --photo: clamp(300px, 100dvh - 210px, 780px);
   --c1: #2b3dff; --c2: #ff5c9d; --c3: #e0a800; --c0: #c5c9ee; min-height: 100dvh; background: var(--sea); }
 .desk:not(.out) { display: grid; grid-template: 'nav nav' auto 'rail view' 1fr / 236px minmax(0, 1fr); }

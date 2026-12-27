@@ -1,4 +1,4 @@
-/* Orka: the first page. Colours come from the tones in style.css; a part that keeps its own colour says so with data-tone.
+/* Orkali: the first page. Colours come from the tones in style.css; a part that keeps its own colour says so with data-tone.
    --R is the radius of the big wheel, --sag how far its edge drops at the sides, --rim how much of it the first screen shows, --tall how far down its lowest words reach. */
 :root { --R: 115vw; --sag: 11.44vw; --rim: 126px; --tall: calc(var(--sag) + 100px); --word: 6vw; --wr: calc(var(--R) - 40px); }
 @media (min-width: 700px) { :root { --R: 110vw; --sag: 12.02vw; --rim: 130px; --word: 1.9rem; --wr: calc(var(--R) - 46px); } }
@@ -121,4 +121,4 @@ html { scroll-behavior: smooth; }
 /* ---- 5. the end ---- */
 .foot { padding: 20px var(--pad) 40px; text-align: center; } .foot p { margin-top: 18px; } .foot p:empty { display: none; } .foot nav { display: flex; flex-wrap: wrap; justify-content: center; } .foot nav a { display: inline-block; padding: 0 9px; line-height: 44px; font-weight: 500; } .foot nav + nav a { text-decoration: none; } .foot nav a::first-letter { text-transform: uppercase; }
 .foot p { text-wrap: balance; } .foot bdi:not(:nth-of-type(2)) { white-space: nowrap; }   /* a phone number never breaks in two; the address, which comes second, may */
-.names { --n: clamp(150px, 29vw, 420px); display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--n) * .2); direction: ltr; margin: 10px 0 calc(var(--n) * .14 + 26px); } .names svg { overflow: visible; } .names .latin { width: var(--n); height: calc(var(--n) * .324); } .names .arabic { width: calc(var(--n) * .737); height: calc(var(--n) * .542); margin-bottom: calc(var(--n) * -.13); }
+.names { --n: clamp(112px, 24vw, 350px); display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--n) * .2); direction: ltr; margin: 10px 0 calc(var(--n) * .255 + 26px); } .names svg { overflow: visible; } .names .latin { width: calc(var(--n) * 1.257); height: calc(var(--n) * .356); } .names .arabic { width: calc(var(--n) * 1.233); height: calc(var(--n) * .654); margin-bottom: calc(var(--n) * -.244); }

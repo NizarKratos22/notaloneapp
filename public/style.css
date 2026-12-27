@@ -1,8 +1,8 @@
-/* Orka: what every page shares. Colours first, then type, then the parts that appear everywhere.
+/* Orkali: what every page shares. Colours first, then type, then the parts that appear everywhere.
    Each language owns a tone. Text on every ground is at least 4.5:1. look/tones.js reads these values for the moving rings. */
 @property --sea { syntax: '<color>'; inherits: true; initial-value: #2b3dff; }
 @property --ink { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
-:root, [data-tone='derja'] { /* Orka's own colours: blue, pink, yellow, white */
+:root, [data-tone='derja'] { /* Orkali's own colours: blue, pink, yellow, white */
   --sea: #2b3dff; --ink: #ffffff; --mist: #e4e7ff; --line: #8d97ff;  /* ground, text on it, quiet text on it, thin lines on it */
   --a: #ff8fc4; --b: #ffe04a; --c: #ffffff;                         /* your rings, theirs, where both are heard */
   --btn: #ffe04a; --btn-ink: #141a7a;                               /* the main button */
@@ -35,7 +35,7 @@ button, input, select { font: inherit; color: inherit; } button { background: no
 /* the logo: two people inside one ring, then the name in the reader's own script */
 .brand { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; text-decoration: none; --m1: var(--a); --m2: var(--b); } .panel .brand { --m1: var(--sea); --m2: var(--deep); }
 .brand svg { fill: currentColor; } .brand .bm { width: 36px; height: 36px; } .brand .bw { display: none; }
-[dir='ltr'] .brand .latin { display: block; height: 21px; width: 65px; } [dir='rtl'] .brand .arabic { display: block; height: 37px; width: 51px; margin-top: 3px; }
+[dir='ltr'] .brand .latin { display: block; height: 23px; width: 82px; margin-top: -2px; } [dir='rtl'] .brand .arabic { display: block; height: 45px; width: 85px; margin: 3px 0 -8px; }
 
 /* the bar at the top */
 .nav { display: flex; align-items: center; gap: 14px; padding: 12px var(--pad); min-height: 68px; font-weight: 500; } .nav nav { margin-inline-start: auto; display: flex; align-items: center; gap: 4px; }

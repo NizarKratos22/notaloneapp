@@ -1,4 +1,4 @@
-/* Orka: the rules, privacy and purchase pages. A coloured top with rings, the white wheel rising with the text on it, and the other two pages at the end.
+/* Orkali: the rules, privacy and purchase pages. A coloured top with rings, the white wheel rising with the text on it, and the other two pages at the end.
    --R is the radius of the wheel, --sag how far its edge drops at the sides of the screen. */
 :root { --R: 115vw; --sag: 11.44vw; } @media (min-width: 700px) { :root { --R: 182vw; --sag: 7vw; } }
 html { scroll-behavior: smooth; }

@@ -33,8 +33,8 @@ test('an address Google has not checked never opens someone else\'s account', as
   const r = await enter(await visit('google', { sub: 'g3', email: 'victim@example.test', email_verified: false })); assert.equal(r.me.status, 'new'); assert.equal(r.me.email, null);
 });
 test('a trip started in another browser is refused, on the way back and at the door', async () => {
-  const v = await visit('google', { sub: 'g4' }, { cookie: 'orka_trip=other' }); assert.match(v.land, /#no=provider$/);
-  const w = await visit('google', { sub: 'g4' }); assert.equal((await enter(w, 'orka_trip=other')).code, 400);
+  const v = await visit('google', { sub: 'g4' }, { cookie: 'orkali_trip=other' }); assert.match(v.land, /#no=provider$/);
+  const w = await visit('google', { sub: 'g4' }); assert.equal((await enter(w, 'orkali_trip=other')).code, 400);
 });
 test('an answer meant for another site, another trip or another time is refused', async () => {
   for (const twist of [{ aud: 'someone-else' }, { nonce: 'old' }, { exp: 1 }, { iss: 'https://evil.example' }]) assert.match((await visit('google', { sub: 'g5' }, { twist })).land, /#no=provider$/);

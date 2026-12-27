@@ -15,7 +15,7 @@ const fit = name => (name.length > 18 ? 2 : name.length > 12 ? 1 : 0); // long n
 const withName = (key, name) => h(key, { name: '§' }).replace('§', () => `<bdi class="cut" data-fit="${fit(name)}">${esc(name)}</bdi>`);
 
 /* ---------- small helpers ---------- */
-const seat = '<div class="seat"></div>', mark = '<svg class="mark" aria-hidden="true"><use href="/look/orka.svg#mark"/></svg>';
+const seat = '<div class="seat"></div>', mark = '<svg class="mark" aria-hidden="true"><use href="/look/orkali.svg#mark"/></svg>';
 const line = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = {
   skip: line('<path d="M5.5 5a10 10 0 0 1 0 14"/><path d="M12 3a13.5 13.5 0 0 1 0 18"/><path d="M18.5 1a17 17 0 0 1 0 22"/>'),
@@ -139,7 +139,7 @@ function selfie() {
     <button class="btn" id="go">${h('cam_on')}</button>${cfg.demo ? `<button class="link" id="fake">${h('test_pic')}</button>` : ''}`, selfie);
   const start = async test => {
     const agree = { photo: $('#ok-photo').checked, rules: $('#ok-rules').checked, lang }; if (!agree.photo || !agree.rules) throw problem('agree');
-    await startCamera({ test, name: 'Orka' }); pose((await api('challenge', agree)).gesture);
+    await startCamera({ test, name: 'Orkali' }); pose((await api('challenge', agree)).gesture);
   };
   press('#go', () => start(false)); press('#fake', () => start(true));
 }
@@ -169,7 +169,7 @@ function askSex() {
   show('sex', `${over()}${seat}<h1>${h('sex_h')}</h1>`, `<div class="sexes">${cfg.genders.map(g => `<button data-g="${g}">${h('sex_' + g)}</button>`).join('')}</div><p class="fine">${h('sex_p')}</p>`, askSex);
   $$('[data-g]').forEach(b => b.onclick = () => busy(b, () => save({ gender: b.dataset.g })));
 }
-// Large words, each with its own ring. The order counts: the first language gives Orka its colour.
+// Large words, each with its own ring. The order counts: the first language gives Orkali its colour.
 const SPOKEN = { 'Français': 'fr', 'English': 'en', 'العربية': 'ar', 'Italiano': 'it', 'Deutsch': 'de' };
 const words = (name, list, chosen) => `<div class="words">${list.map(x => `<label><input type="checkbox" name="${name}" value="${esc(x)}" ${chosen.includes(x) ? 'checked' : ''}><i class="drop" data-word="${esc(x)}" ${TONE[x] ? `data-tone="${TONE[x]}"` : ''}></i><span ${SPOKEN[x] ? `lang="${SPOKEN[x]}"` : ''}>${label(x)}</span></label>`).join('')}</div>`;
 function wireWords(root, name, chosen, changed, last) { // last: what to do instead of taking the last one away
@@ -304,7 +304,7 @@ async function wake() {
   if (document.hidden || !call || camera()) return;
   try { const s = await startCamera({ name: me.name }); obey(); self.srcObject = s; call?.swap(s); } catch (e) { if (call) lobby(undefined, e.message); }
 }
-// The phone's back button closes what is open, or ends the call, before it leaves Orka.
+// The phone's back button closes what is open, or ends the call, before it leaves Orkali.
 history.scrollRestoration = 'manual';
 addEventListener('popstate', () => {
   if (sheet.open) sheet.close(); else if (['call', 'search', 'after'].includes(body.dataset.screen)) stop(); else return;
@@ -407,7 +407,7 @@ async function arrive() {
 onSignedOut(() => { me = null; route(); });
 for (let n = 0; ; n++) try { await use(lang); break; } catch { // without its words the page would stay empty
   if (n < 2) { await new Promise(r => setTimeout(r, 800)); continue; }
-  view.innerHTML = '<div class="page"><div class="deck panel"><button class="btn">Orka ↻</button></div></div>'; $('.btn').onclick = () => location.reload(); await new Promise(() => {});
+  view.innerHTML = '<div class="page"><div class="deck panel"><button class="btn">Orkali ↻</button></div></div>'; $('.btn').onclick = () => location.reload(); await new Promise(() => {});
 }
 cfg = await api('config').catch(() => null);
 if (!cfg) { show('dead', `<div class="seat" data-empty>${mark}</div><h1>${h('dead_h')}</h1><p>${h('dead_p')}</p>`, `<button class="btn" id="reload">${h('app_reload')}</button>`); $('#reload').onclick = () => location.reload(); }

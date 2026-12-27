@@ -1,4 +1,4 @@
-// The desk: where the team runs Orka. This file signs in, draws the frame and opens one page at a time; the pages are in /desk.
+// The desk: where the team runs Orkali. This file signs in, draws the frame and opens one page at a time; the pages are in /desk.
 import { t, h, esc, use, lang, menu, wireMenu } from '/i18n.js';
 import { $, api, press } from '/desk/kit.js';
 import * as stats from '/desk/stats.js';
@@ -9,7 +9,7 @@ import * as money from '/desk/money.js';
 import * as prices from '/desk/prices.js';
 
 const PAGES = { stats, check, people, reports, money, prices };
-const ICONS = { // drawn for Orka, on a 24 by 24 sheet
+const ICONS = { // drawn for Orkali, on a 24 by 24 sheet
   stats: 'M4 20V11M10 20V4M16 20v-7M22 20H2', check: 'M12 3l8 3v6c0 5-3.5 8-8 9.5C7.500 20 4 17 4 12V6zM8.500 12l2.500 2.500 4.500-5', people: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6.500 7-6.500s7 2.500 7 6.500M16 3.500a4 4 0 010 7.200M18.500 15c2.200.9 3.500 3 3.500 6',
   reports: 'M5 21V4c4-2.500 8 2.500 14 0v10c-6 2.500-10-2.500-14 0', money: 'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4v4M16 13.500h1', prices: 'M12.500 3H21v8.500L11.500 21 3 12.500zM16.500 7.500h.01',
 };
@@ -19,7 +19,7 @@ const route = () => { const [name, ...more] = location.hash.slice(1).split('/');
 
 function login(msg = '') {
   clearTimeout(timer); turn++; leave(); now = null; rail.innerHTML = ''; document.body.classList.add('out'); $('#fresh').hidden = true; title();
-  view.innerHTML = `<form id="in"><h1>${h('a_in')}</h1><label for="key">${h('a_key')}</label><input id="key" type="password" autocomplete="off" required><p class="fine">${h('a_key_p')}</p>${msg ? `<p class="err" role="alert">${esc(msg)}</p>` : ''}<button class="btn">${h('a_open')}</button></form><svg class="mark" aria-hidden="true"><use href="/look/orka.svg#mark"/></svg>`;
+  view.innerHTML = `<form id="in"><h1>${h('a_in')}</h1><label for="key">${h('a_key')}</label><input id="key" type="password" autocomplete="off" required><p class="fine">${h('a_key_p')}</p>${msg ? `<p class="err" role="alert">${esc(msg)}</p>` : ''}<button class="btn">${h('a_open')}</button></form><svg class="mark" aria-hidden="true"><use href="/look/orkali.svg#mark"/></svg>`;
   $('#in').onsubmit = e => { e.preventDefault(); const key = $('#key').value.trim(); if (/[^\x20-\xff]/.test(key)) return login(t('e_admin')); sessionStorage.adminKey = key; look(); }; $('#key').focus();
 }
 function leave() { if (page) PAGES[page].close?.(); page = ''; }

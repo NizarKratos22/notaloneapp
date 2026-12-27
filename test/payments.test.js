@@ -79,7 +79,7 @@ test('a payment for a deleted account stays on the desk', async () => {
 test('the desk can tell two buyers apart: it sees the email and the number of the payment company', async () => {
   const u = await verified(), o = await start(u, 'gems_s', 'konnect'); settleK(o.ref); await konnectSays(o.ref); const row = (await admin('money')).orders.find(x => x.id === o.order); assert.equal(row.email, u.email); assert.equal(row.ref, o.ref); assert.equal(row.undelivered, false);
 });
-test('nobody can make Orka ask the payment company again and again', async () => {
+test('nobody can make Orkali ask the payment company again and again', async () => {
   const u = await verified(), a = await start(u, 'gems_s', 'flouci'), b = await start(u, 'gems_s', 'konnect'), asked = () => [a, b].map(o => q('SELECT checked_at c FROM orders WHERE id=?').get(o.order).c); // every question to a company leaves its time here
   await fetch(`${H.base}/pay/back/${a.order}`, { redirect: 'manual' });
   q('UPDATE orders SET checked_at=? WHERE id IN (?,?)').run(Date.now() + 5000, a.order, b.order); const before = asked();

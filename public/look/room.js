@@ -1,4 +1,4 @@
-/* Orka: a stand-in for a live video: a lamp-lit room at night, completely out of focus, someone moving a little.
+/* Orkali: a stand-in for a live video: a lamp-lit room at night, completely out of focus, someone moving a little.
    One small WebGL canvas paints every room and is copied into plain 2D canvases.
    Only the first page uses it: in the app this is a real video. */
 (function () {

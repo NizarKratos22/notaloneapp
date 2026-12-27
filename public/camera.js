@@ -1,4 +1,4 @@
-// The person's own camera, or a drawn stand-in for trying Orka without one (demo mode only).
+// The person's own camera, or a drawn stand-in for trying Orkali without one (demo mode only).
 import { problem } from '/i18n.js';
 
 let cam = null, pretend = false;

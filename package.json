@@ -1,7 +1,7 @@
 {
-  "name": "orka",
+  "name": "orkali",
   "version": "0.1.0",
-  "description": "Orka: live one-to-one video chat for adults in Tunisia, in French, Arabic, Derja and English",
+  "description": "Orkali: live one-to-one video chat for adults in Tunisia, in French, Arabic, Derja and English",
   "private": true,
   "type": "module",
   "engines": {

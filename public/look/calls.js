@@ -1,4 +1,4 @@
-/* Orka: what a call is made of.
+/* Orkali: what a call is made of.
    LANGUAGE = the dialect: spacing and rhythm of the rings.
    INTEREST = the mark: how a ring is broken, beaded, notched or bent.
    The same table feeds the water (moving rings), the glyph (a person's sign) and the sound (notes and rests),

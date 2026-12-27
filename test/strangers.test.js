@@ -1,4 +1,4 @@
-// What anyone on the internet may send. None of it may stop Orka, open the desk or lock other people out.
+// What anyone on the internet may send. None of it may stop Orkali, open the desk or lock other people out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';

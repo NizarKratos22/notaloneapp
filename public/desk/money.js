@@ -13,7 +13,7 @@ async function load() {
 }
 async function books() { // for the accountant: every order ever, with no name in it
   const { orders } = await api('books'), day = x => new Date(x + 36e5).toISOString();
-  csv(`orka-${day(Date.now()).slice(0, 10)}.csv`, [['order', 'date', 'time', 'product', 'DT', 'paid with', 'reference', 'status'], ...orders.map(o => [o.id, day(o.at).slice(0, 10), day(o.at).slice(11, 16), t('pr_' + o.product), (o.price / 1000).toFixed(3).replace('.', ','), o.gateway, o.ref, o.status])]);
+  csv(`orkali-${day(Date.now()).slice(0, 10)}.csv`, [['order', 'date', 'time', 'product', 'DT', 'paid with', 'reference', 'status'], ...orders.map(o => [o.id, day(o.at).slice(0, 10), day(o.at).slice(11, 16), t('pr_' + o.product), (o.price / 1000).toFixed(3).replace('.', ','), o.gateway, o.ref, o.status])]);
 }
 export function open(el) { el.addEventListener('click', e => { if (e.target.closest('#books')) books().catch(() => {}); }); show = steady(el, draw); load(); }
 export const done = () => { own = true; load(); };

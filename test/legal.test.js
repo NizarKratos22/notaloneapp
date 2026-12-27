@@ -66,7 +66,7 @@ test('a sentence shows only while it is true', () => {
 });
 test('the times written on the pages are the ones in the code', () => {
   const seconds = re => Number(file('server.js').match(re)[1]);
-  assert.equal(seconds(/lang=[^;]+; Path=\/; Max-Age=(\d+)/), FACTS.langDays * 86400); assert.equal(seconds(/orka_trip=[^;]+; Path=\/; Max-Age=(\d+)/), FACTS.tripMinutes * 60);
+  assert.equal(seconds(/lang=[^;]+; Path=\/; Max-Age=(\d+)/), FACTS.langDays * 86400); assert.equal(seconds(/orkali_trip=[^;]+; Path=\/; Max-Age=(\d+)/), FACTS.tripMinutes * 60);
   assert.ok(file('lib/signin.js').includes(`Date.now() + ${FACTS.sessionDays} * 864e5`)); assert.equal(Number(file('lib/shop.js').match(/age > (\w+)\)/)[1]), FACTS.checkHours * 36e5);
   const [, keep, every] = file('lib/store.js').match(/Date\.now\(\) - (\w+);.*hits\.delete.*, (\w+)\)\.unref/); assert.equal((Number(keep) + Number(every)) / 6e4, FACTS.ipMinutes);
 });
