@@ -1,0 +1,8 @@
+node_modules/
+# never publish: people's data, keys and settings
+data/
+*.db
+*.db-*
+*.env
+.env*
+*.p8

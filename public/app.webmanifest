@@ -1,0 +1,17 @@
+{
+  "name": "Orka",
+  "short_name": "Orka",
+  "id": "/app",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#2b3dff",
+  "theme_color": "#2b3dff",
+  "icons": [
+    { "src": "/look/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/look/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/look/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/look/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/look/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

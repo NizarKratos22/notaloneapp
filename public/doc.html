@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="{{TAG}}" dir="{{DIR}}" data-lang="{{LANG}}" data-tone="{{TONE}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{DOC_TITLE}} | Orka</title><meta name="description" content="{{DOC_LEAD}}">{{ALTS}}
+<meta property="og:title" content="{{DOC_TITLE}}"><meta property="og:description" content="{{DOC_LEAD}}"><meta property="og:type" content="website"><meta property="og:url" content="{{SITE}}/{{LANG}}/{{PAGE}}">
+{{HEAD}}<link rel="stylesheet" href="/doc.css">
+</head>
+<body class="doc {{PAGE}}">
+<header class="top">
+  <svg class="rings" aria-hidden="true"><defs><g id="near"><circle pathLength="360" r="78"/><circle pathLength="360" r="124"/><circle pathLength="360" r="170"/></g>
+    <g id="far"><circle pathLength="360" r="640"/><circle pathLength="360" r="696"/><circle pathLength="360" r="752"/><circle pathLength="360" r="808"/><circle pathLength="360" r="864"/><circle pathLength="360" r="920"/></g></defs>
+    <circle class="dot" r="34"/><use class="ring" href="#near"/><use class="cut" href="#near"/><use class="ring far" href="#far"/><use class="cut far" href="#far"/></svg>
+  <div class="nav">{{LOGO}}<nav>{{MENU}}</nav></div>
+  {{DOC_DRAFT}}<h1>{{DOC_TITLE}}</h1><p class="lead">{{DOC_LEAD}}</p><p class="fine">{{DOC_DATE}}</p>
+</header>
+<main class="panel">
+  <nav class="jump" aria-label="{{doc_list}}"><ol>{{DOC_LIST}}</ol></nav>
+  <article>{{DOC_BODY}}</article>
+</main>
+<footer class="end"><nav class="more">{{DOC_MORE}}</nav><a class="btn" href="/{{LANG}}/app">{{hero_cta}}</a><p class="fine">{{footer}}</p><p class="fine">{{SELLER}}</p></footer>
+</body></html>

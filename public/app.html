@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="{{TAG}}" dir="{{DIR}}" data-lang="{{LANG}}" data-tone="derja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>{{title}}</title><meta name="robots" content="noindex">
+{{HEAD}}
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="app" data-screen="boot">
+<!-- one place, back to front: the other person, the water with a hole in it, you, then the words and the white wheel -->
+<main id="stage">
+  <div id="them" hidden><i class="face"></i><video id="remote" autoplay playsinline></video></div>
+  <canvas id="water" aria-hidden="true"></canvas>
+  <div id="mine"><i class="face"></i><video id="self" autoplay playsinline muted></video></div>
+  <svg id="sign" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="94"/><g></g></svg>
+  <section id="view" tabindex="-1"></section>
+</main>
+<header class="nav">{{LOGO}}<nav id="nav"></nav></header>
+<dialog id="sheet" class="panel wheel-up" aria-labelledby="about"></dialog>
+<p id="toast" class="panel" role="status" popover="manual" hidden></p>
+<script src="/app.js" type="module"></script>
+</body></html>

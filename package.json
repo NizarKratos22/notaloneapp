@@ -1,0 +1,17 @@
+{
+  "name": "orka",
+  "version": "0.1.0",
+  "description": "Orka: live one-to-one video chat for adults in Tunisia, in French, Arabic, Derja and English",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-timeout=30000 \"test/*.test.js\""
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

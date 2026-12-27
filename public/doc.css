@@ -1,0 +1,70 @@
+/* Orka: the rules, privacy and purchase pages. A coloured top with rings, the white wheel rising with the text on it, and the other two pages at the end.
+   --R is the radius of the wheel, --sag how far its edge drops at the sides of the screen. */
+:root { --R: 115vw; --sag: 11.44vw; } @media (min-width: 700px) { :root { --R: 182vw; --sag: 7vw; } }
+html { scroll-behavior: smooth; }
+
+/* the top */
+.top { position: relative; overflow: clip; padding-bottom: calc(var(--sag) + 218px); text-align: center; }
+.top > :not(.nav, .rings) { position: relative; margin-inline: auto; }
+.top .nav { position: relative; z-index: 2; text-align: start; }
+.draft { width: fit-content; max-width: min(34rem, 100% - 36px); padding: 12px 24px; border-radius: 28px; background: var(--ink); color: var(--sea); font-weight: 600; line-height: 1.4; text-wrap: balance; }
+h1 { margin-top: 26px; padding-inline: 18px; font-size: clamp(3.1rem, 15vw, 7.4rem); max-width: 11em; } [dir='rtl'] h1 { margin-top: 12px; font-size: clamp(3.3rem, 16vw, 7.4rem); }
+.lead { margin-top: 14px; padding-inline: 24px; max-width: 34rem; font-size: 1.125rem; text-wrap: balance; } .top .fine { margin-top: 10px; }
+
+/* the rings start where the wheel is highest: three around the middle, cut in each page's own way, and on wide screens six more that rise at the sides.
+   (The rings are drawn once and used twice, so only the ids inside the drawing and inherited values can reach them.) */
+.rings { position: absolute; left: 50%; bottom: var(--sag); width: 1px; height: 1px; overflow: visible; fill: none; stroke-width: 26px; } .dot { fill: var(--b); }
+#near circle, #far circle { stroke: var(--one); } #near circle:nth-child(even), #far circle:nth-child(even) { stroke: var(--two); }
+.ring { --one: var(--a); --two: var(--b); } .cut { --one: var(--c); --two: var(--c); animation: turn 1.6s var(--out); }
+#near circle:nth-child(even) { stroke-dashoffset: var(--shift); }
+.rules .cut { stroke-dasharray: 30 30; stroke-dashoffset: 15; --shift: 45; }
+.privacy .cut { stroke-dasharray: 80 280; stroke-dashoffset: -230; --shift: -230; }
+.sales .rings { stroke-linecap: round; } .sales .cut { stroke-dasharray: 0 22.5; }
+#far circle { stroke-dasharray: var(--low); stroke-dashoffset: 24; } #far circle:nth-child(3n) { stroke-dasharray: var(--mid); stroke-dashoffset: 28; } #far circle:nth-child(3n + 2) { stroke-dasharray: var(--high); stroke-dashoffset: 30; }
+.ring.far { --low: 44 140 44 132; --mid: 48 140 48 124; --high: 50 140 50 120; } .cut.far { --low: 9 210 9 132; --mid: 9 218 9 124; --high: 9 222 9 120; animation: none; }
+.far { display: none; transform: scale(.68); } @media (min-width: 1000px) { .far { display: inline; } } @media (min-width: 1500px) { .far { transform: none; } }
+@keyframes turn { from { transform: rotate(-90deg); } }
+
+/* the wheel */
+main { position: relative; padding: 8px var(--pad) 64px; }
+main::before { content: ''; position: absolute; inset-inline: 0; bottom: calc(100% - 1px); height: var(--sag); background: radial-gradient(circle at 50% var(--R), var(--panel) calc(var(--R) - .7px), transparent var(--R)); }
+article { max-width: 42rem; margin-inline: auto; }
+.jump { max-width: 42rem; margin: 0 auto 20px; } .jump ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.jump a { display: flex; align-items: center; text-align: center; min-height: 44px; padding: 6px 18px; border-radius: 24px; background: color-mix(in srgb, var(--sea) 15%, var(--panel)); font-weight: 500; line-height: 1.3; text-decoration: none; } .jump b { font-weight: inherit; }
+@media (hover: hover) { .jump a:hover { background: var(--sea); color: var(--ink); } }
+
+/* the text */
+section { padding-top: 48px; }
+h2 { display: flex; gap: 14px; align-items: flex-start; font-size: clamp(1.8rem, 8.6vw, 3rem); } h2 b { font-weight: inherit; } h2 span { padding-top: .17em; } [dir='rtl'] h2 span { padding-top: .06em; }
+h2 i { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding-top: 5px; border-radius: 50%; background: var(--sea); color: var(--ink); font-size: 1.7rem; font-style: normal; line-height: 1; }
+h3 { margin-top: 28px; font-size: 1.6rem; }
+article p, article ul, article ol, address { margin-top: 14px; text-wrap: pretty; } h3 + p { margin-top: 4px; } article b { font-weight: 600; }
+article a { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; } address { font-style: normal; font-weight: 500; }
+article li { position: relative; padding-inline-start: 30px; } article li + li { margin-top: 10px; }
+article li::before { content: ''; position: absolute; inset-inline-start: 0; top: .42em; width: 17px; height: 17px; border: 5px solid var(--sea); border-radius: 50%; } [dir='rtl'] article li::before { top: .55em; }
+.no li::before { background: linear-gradient(45deg, transparent 38%, var(--deep) 38% 62%, transparent 62%); border: 3px solid var(--deep); }
+.steps { counter-reset: n; } .steps li::before { counter-increment: n; content: counter(n); top: 0; width: auto; height: auto; border: 0; font: 400 1.5rem/1.2 var(--display); }
+.until { width: fit-content; margin-top: 8px; padding: 7px 16px; border-radius: 20px; background: color-mix(in srgb, var(--sea) 15%, var(--panel)); font-size: .97rem; font-weight: 500; line-height: 1.45; }
+.loud { padding: 26px 28px; border-radius: 40px; background: var(--sea); color: var(--ink); font: 400 clamp(1.6rem, 6.4vw, 2.1rem)/1.15 var(--display); text-wrap: balance; } [dir='rtl'] .loud { line-height: 1.5; }
+.prices li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; padding: 6px 0; border-bottom: 2px solid var(--sea); } .prices li::before { content: none; } .prices li + li { margin-top: 0; }
+.prices b { font: 400 2.1rem/1.25 var(--display); white-space: nowrap; }
+@media (min-width: 1100px) {
+  main { display: grid; grid-template-columns: 250px minmax(0, 42rem) 250px; justify-content: center; gap: 40px; }
+  .jump { position: sticky; top: 28px; align-self: start; margin: 48px 0 0; } .jump ol { flex-direction: column; align-items: flex-start; gap: 6px; } .jump a { text-align: start; }
+}
+
+/* the end: the other two pages, side by side like the two people in the mark */
+.end { position: relative; padding: calc(var(--sag) + 44px) 20px 40px; text-align: center; }
+.end::before { content: ''; position: absolute; inset-inline: 0; top: -1px; height: var(--sag); background: radial-gradient(circle at 50% calc(var(--sag) - var(--R)), var(--panel) calc(var(--R) - .7px), transparent var(--R)); }
+.more { display: flex; justify-content: center; }
+.more a { display: grid; place-items: center; width: clamp(164px, 46vw, 280px); aspect-ratio: 1; padding: 18px; border-radius: 50%; background: var(--sea); color: var(--ink); font: 400 clamp(1.7rem, 7.4vw, 2.5rem)/1 var(--display); text-decoration: none; text-wrap: balance; transition: transform .5s var(--spring); } [dir='rtl'] .more a { line-height: 1.3; }
+.more a + a { margin-inline-start: -14px; } @media (hover: hover) { .more a:hover { transform: scale(1.04); } } .more a:active { transform: scale(.97); }
+.end .btn { margin-top: 30px; } .end .fine { margin-top: 14px; } .end bdi { display: inline-block; }
+
+@media print {
+  html, body, .top, .end, h2 i, .loud { background: none; } body, .top *, main, .loud, .end, h2 i { color: #000; }
+  .nav nav, .rings, .jump, .more, .btn, main::before, .end::before { display: none; }
+  .top { padding: 0; text-align: start; } .top .nav, .lead, h1 { padding-inline: 0; } .top > :not(.nav, .rings) { margin-inline: 0; } .draft, .loud { padding: 8px 16px; border: 2px solid; background: none; }
+  h1, [dir='rtl'] h1 { font-size: 34pt; } h2 { font-size: 20pt; } h2 i { width: auto; height: auto; padding: .17em 0 0; font-size: inherit; line-height: inherit; } h2, h3 { break-after: avoid; } li, .until { break-inside: avoid; }
+  main { display: block; padding: 0; } article { max-width: none; } .end { padding: 20px 0 0; text-align: start; }
+}

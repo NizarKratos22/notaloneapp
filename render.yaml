@@ -1,0 +1,24 @@
+# Render (render.com) reads this file: New > Blueprint, then choose this repository. See "On Render" in README.md.
+services:
+  - type: web
+    name: orka
+    runtime: node
+    region: frankfurt # the closest to Tunisia. It cannot be changed later.
+    plan: 0.5c-512mb # the smallest one that can keep files
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /robots.txt
+    disk: # accounts, orders and gems live here. Without it they are lost at every restart.
+      name: orka-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - { key: DEMO, value: "0" }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: DATA_DIR, value: /var/data }
+      - { key: IP_HEADER, value: cf-connecting-ip }
+      - { key: HOSTED_BY, value: "Render, Frankfurt, Germany" }
+      - { key: ICE_SERVERS, value: '[{"urls":"stun:stun.cloudflare.com:3478"}]' } # enough for first tests. A TURN server is needed before you open.
+      - { key: ADMIN_KEY, generateValue: true } # read it on Render, under Environment
+      - { key: BREVO_API_KEY, sync: false } # Render asks for these two: they send the sign-in codes
+      - { key: MAIL_FROM, sync: false }

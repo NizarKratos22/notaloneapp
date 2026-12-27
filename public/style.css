@@ -1,0 +1,62 @@
+/* Orka: what every page shares. Colours first, then type, then the parts that appear everywhere.
+   Each language owns a tone. Text on every ground is at least 4.5:1. look/tones.js reads these values for the moving rings. */
+@property --sea { syntax: '<color>'; inherits: true; initial-value: #2b3dff; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+:root, [data-tone='derja'] { /* Orka's own colours: blue, pink, yellow, white */
+  --sea: #2b3dff; --ink: #ffffff; --mist: #e4e7ff; --line: #8d97ff;  /* ground, text on it, quiet text on it, thin lines on it */
+  --a: #ff8fc4; --b: #ffe04a; --c: #ffffff;                         /* your rings, theirs, where both are heard */
+  --btn: #ffe04a; --btn-ink: #141a7a;                               /* the main button */
+  --deep: #141a7a; --hush: #5a60a8;                                 /* text, and quiet text, on a white panel */
+}
+[data-tone='french']  { --sea: #ff5c9d; --ink: #141a7a; --mist: #141a7a; --line: #a83a6f; --a: #ffffff; --b: #ffe04a; --c: #2b3dff; --btn: #2b3dff; --btn-ink: #ffffff; --deep: #141a7a; --hush: #8a3a68; }
+[data-tone='english'] { --sea: #ffd21f; --ink: #141a7a; --mist: #141a7a; --line: #a3831c; --a: #ff4f3f; --b: #2b3dff; --c: #ffffff; --btn: #2b3dff; --btn-ink: #ffffff; --deep: #141a7a; --hush: #6b5f2c; }
+[data-tone='arabic']  { --sea: #00b383; --ink: #141a7a; --mist: #141a7a; --line: #04745a; --a: #ffe04a; --b: #ffffff; --c: #2b3dff; --btn: #2b3dff; --btn-ink: #ffffff; --deep: #141a7a; --hush: #2f6b5a; }
+[data-tone='italian'] { --sea: #ff6f43; --ink: #141a7a; --mist: #141a7a; --line: #a9452a; --a: #ffffff; --b: #ffe04a; --c: #2b3dff; --btn: #2b3dff; --btn-ink: #ffffff; --deep: #141a7a; --hush: #8c4326; }
+[data-tone='german']  { --sea: #4fd0ff; --ink: #141a7a; --mist: #141a7a; --line: #2a7ea3; --a: #ff4f3f; --b: #ffffff; --c: #2b3dff; --btn: #2b3dff; --btn-ink: #ffffff; --deep: #141a7a; --hush: #33647f; }
+:root {
+  --panel: #ffffff; --display: 'Lalezar', 'Readex Pro', sans-serif; --text: 'Readex Pro', 'Segoe UI', Tahoma, sans-serif; --lead: .95; --pad: clamp(18px, 4.4vw, 56px);
+  --out: cubic-bezier(.2, .9, .3, 1); --spring: cubic-bezier(.2, 1.1, .3, 1); color-scheme: light; transition: --ink .3s .12s;
+}
+@supports (transition-timing-function: linear(0, 1)) { :root { --spring: linear(0, .075, .236, .419, .589, .728, .834, .909, .959, .989, 1.006, 1.013, 1.015, 1.014, 1.012, 1.009, 1.006, 1.004, 1.003, 1.001, 1); } }
+[dir='rtl'] { --lead: 1.3; }
+/* a white panel: the same tone, turned inside out */
+.panel { --m1: var(--sea); --m2: var(--deep); background: var(--panel); color: var(--deep); }
+
+*, *::before, *::after { box-sizing: border-box; } [hidden] { display: none !important; }
+html { background: var(--sea); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--sea); color: var(--ink); font: 400 1.0625rem/1.55 var(--text); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow-x: clip; }
+[dir='rtl'] body { line-height: 1.75; }
+h1, h2, h3, p, ul, ol, dl, dd, fieldset, legend, figure { margin: 0; padding: 0; border: 0; } ul, ol { list-style: none; } fieldset { min-width: 0; }
+h1, h2, h3, .display { font-family: var(--display); font-weight: 400; line-height: var(--lead); text-wrap: balance; }
+button, input, select { font: inherit; color: inherit; } button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; } a { color: inherit; } svg, canvas, video { display: block; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus { outline: none; } :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; } .btn:focus-visible { outline-color: var(--ink); } .panel .btn:focus-visible { outline-color: var(--deep); } h1:focus-visible, h2:focus-visible, section:focus-visible { outline: none; }   /* headings and screens only take focus so that a screen reader starts there */
+
+/* the logo: two people inside one ring, then the name in the reader's own script */
+.brand { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; text-decoration: none; --m1: var(--a); --m2: var(--b); } .panel .brand { --m1: var(--sea); --m2: var(--deep); }
+.brand svg { fill: currentColor; } .brand .bm { width: 36px; height: 36px; } .brand .bw { display: none; }
+[dir='ltr'] .brand .latin { display: block; height: 21px; width: 65px; } [dir='rtl'] .brand .arabic { display: block; height: 37px; width: 51px; margin-top: 3px; }
+
+/* the bar at the top */
+.nav { display: flex; align-items: center; gap: 14px; padding: 12px var(--pad); min-height: 68px; font-weight: 500; } .nav nav { margin-inline-start: auto; display: flex; align-items: center; gap: 4px; }
+.nav nav > a, .nav nav > button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; white-space: nowrap; border-radius: 99px; }
+@media (hover: hover) { .nav nav > a:hover, .link:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; } }
+
+/* languages: a native disclosure, works without scripts */
+.langs { position: relative; } .langs summary { list-style: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; cursor: pointer; border-radius: 99px; white-space: nowrap; } .langs summary::-webkit-details-marker { display: none; }
+.langs summary::after { content: ''; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2.4px 2.4px 0; transform: translateY(-3px) rotate(45deg); transition: transform .25s var(--out); } .langs[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.langs > div { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 30; display: grid; min-width: 168px; padding: 8px; background: var(--panel); color: var(--deep); border-radius: 24px; }
+.langs > div > * { display: flex; align-items: center; min-height: 46px; padding: 0 16px; border-radius: 16px; text-align: start; text-decoration: none; font-weight: 500; } .langs > div > :hover { background: color-mix(in srgb, var(--sea) 14%, #fff); } .langs [aria-current] { background: var(--sea); color: var(--ink); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 10px 30px; border-radius: 99px; background: var(--btn); color: var(--btn-ink); font-weight: 600; font-size: 1.0625rem; line-height: 1.25; text-decoration: none; text-align: center; transition: transform .18s var(--out), opacity .2s; }
+.btn:active { transform: scale(.965); transition-duration: .06s; } .btn:disabled { opacity: .55; cursor: default; } .btn.small { min-height: 46px; padding: 8px 20px; font-size: 1rem; }
+.btn.line { background: transparent; color: inherit; box-shadow: inset 0 0 0 2.5px currentColor; } .panel .btn:not(.line) { background: var(--deep); color: #fff; }
+.link { min-height: 44px; padding: 0 6px; font-weight: 500; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+
+/* small print and messages */
+.fine { font-size: .92rem; line-height: 1.5; color: var(--mist); text-wrap: pretty; } .panel .fine { color: var(--hush); } [dir='rtl'] .fine { line-height: 1.7; }
+.err { display: flex; gap: 10px; align-items: baseline; font-weight: 600; } .err::before { content: ''; flex: none; width: 12px; height: 12px; border: 3px solid currentColor; border-radius: 50%; transform: translateY(1px); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; transition-delay: 0s !important; animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }
+@media (prefers-contrast: more) { [data-tone] { --mist: var(--ink); --hush: var(--deep); } }
