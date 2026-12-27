@@ -132,7 +132,7 @@ export function match(m) {
   M.both = E.person({ langs: m.shared.langs, likes: m.shared.interests }); if (E.still() || !water.ok) return land();
   const a = { x: P.x.v || G.W / 2, y: P.y.v || G.H / 2 }, b = { x: G.W * (E.rtl() ? .2 : .8), y: -G.H * .06 };
   Object.assign(M, { t: 0, at: performance.now(), dir: 1, a, b, r0: P.r.v, D0: Math.hypot(b.x - a.x, b.y - a.y), th0: Math.atan2(b.y - a.y, b.x - a.x), p: E.person(who), q: E.person(mate) });
-  body.classList.add('meeting'); hushMatch = play('match', TIME) ?? (() => {}); play('call', mate.langs[0], { far: 1 }); run();
+  body.classList.add('meeting'); const chord = play('match', TIME), answer = play('call', mate.langs[0], { far: 1 }); hushMatch = () => { chord?.(); answer?.end(); }; run();
 }
 function matching(dt) {
   const L = G.lens; if (M.dir > 0) M.t = (performance.now() - M.at) / 1000 / TIME; else M.t -= dt * 3; const t = M.t;

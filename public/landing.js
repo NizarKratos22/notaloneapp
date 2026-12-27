@@ -94,7 +94,9 @@ function enough(e) { busy = true; demo?.(); demo = null; if (lent && !e?.target.
 for (const n of ['pointerdown', 'keydown', 'click', 'scroll']) addEventListener(n, enough, { passive: true });
 
 $('#under').hidden = false;
-$('#sound').onclick = async e => { const b = e.currentTarget; await import('/look/sound.js'); const on = E.sound.toggle(); b.setAttribute('aria-pressed', on); if (on) send(dial.value.id); };
+addEventListener('load', () => setTimeout(() => import('/look/sound.js'), 1500)); // it is here before somebody asks for it
+$('#sound').onclick = async e => { const b = e.currentTarget; if (!E.sound) await import('/look/sound.js'); // no waiting when it is here: an iPhone starts sound only inside the touch itself
+  const on = E.sound.toggle(); b.setAttribute('aria-pressed', on); if (on) send(dial.value.id); };
 
 /* who, then start: picking somebody only changes where Start leads */
 const who = $('#who'), picks = $$('a', who);

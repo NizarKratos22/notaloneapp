@@ -15,10 +15,18 @@ export function startCall({ room, caller, ice, relay, stream, onVideo, onLive, o
   pc.ontrack = e => { if (!over) onVideo(e.streams[0]); };
   pc.onconnectionstatechange = () => {
     if (over) return;
-    if (pc.connectionState === 'connected') { clearTimeout(timer); say({ t: 'live', room }); onLive(); }
+    if (pc.connectionState === 'connected') { clearTimeout(timer); say({ t: 'live', room }); onLive(); voiceFirst(); }
     if (pc.connectionState === 'failed') lost();
   };
   stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  // The voice comes first. A heavy picture keeps a phone and its line busy, and the voice then waits behind it.
+  function voiceFirst() {
+    for (const s of pc.getSenders()) {
+      const p = s.getParameters(), e = p.encodings?.[0]; if (!e || !s.track) continue;
+      const voice = s.track.kind === 'audio'; e.priority = e.networkPriority = voice ? 'high' : 'low'; if (!voice) e.maxBitrate = 1e6;
+      s.setParameters(p).catch(() => {}); // a browser that cannot do this calls as before
+    }
+  }
 
   async function take(d) {
     if (over || !d) return;

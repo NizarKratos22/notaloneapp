@@ -14,7 +14,7 @@ export async function startCamera({ test = pretend, name = '' } = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw problem('cam_none');
   let s; try {
     s = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: { echoCancellation: true, noiseSuppression: true },
+      video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24 } }, audio: { echoCancellation: true, noiseSuppression: true },
     });
   } catch (e) { throw problem({ NotAllowedError: 'cam_deny', NotFoundError: 'cam_missing', NotReadableError: 'cam_busy' }[e.name] ?? 'cam'); }
   if (mine !== turn) { s.getTracks().forEach(t => t.stop()); throw problem('cam'); } // signed out or left while the browser was asking

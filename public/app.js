@@ -245,8 +245,8 @@ function stop() { say({ t: 'stop' }); lobby(); }
 
 /* ---------- calls ---------- */
 function endCall(cut) {
-  if (call) { call.close(); call = null; stage.leave(cut); obey(); } // between calls you see what the next person would see
-  remote.srcObject = null; body.classList.remove('live'); stage.sound.quiet(false);
+  if (call) { call.close(); call = null; stage.sound.quiet(false); stage.leave(cut); obey(); } // between calls you see what the next person would see
+  remote.srcObject = null; body.classList.remove('live');
 }
 const off = { audio: false, video: false }; // what someone switched off stays off, also in the next call and with a new camera
 function obey() { camera()?.getTracks().forEach(t => { t.enabled = !off[t.kind]; }); mine.classList.toggle('dark', off.video); }
