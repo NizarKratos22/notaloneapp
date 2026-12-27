@@ -16,6 +16,14 @@ test('filters add up, and without enough gems the search does not start', async 
   const a = await online(), b = await online({ langs: ['Deutsch', 'Derja'], interests: ['Food'] }); next(a, { gender: 'f', lang: 'Deutsch', interest: 'Food' }); next(b); assert.equal((await a.s.wait('matched')).paid, 20);
   a.s.send({ t: 'live', room: (await b.s.wait('matched')).room }); await pause(100); next(a, { gender: 'f', lang: 'Deutsch' }); assert.equal((await a.s.wait('gems')).need, 15); bye(a, b);
 });
+test('two people who pick the same interest meet, also when it is in neither profile', async () => {
+  const p = await pair({ interests: [] }, { interests: ['Food'] }, { interest: 'Gaming' }, { interest: 'Gaming' }); assert.deepEqual(p.ma.shared.interests, ['Gaming']); assert.deepEqual(p.mb.shared.interests, ['Gaming']); assert.equal(p.ma.paid, 5); assert.equal(p.mb.paid, 5);
+  assert.equal(p.ma.call.like, 'Food'); assert.equal(p.mb.call.like, ''); p.end(); // the call is still drawn from the profile alone
+});
+test('a choice nobody fits finds nobody, and searching everyone instead is free', async () => {
+  const a = await online({ interests: [] }), b = await online({ interests: ['Food'] }); next(a, { interest: 'Gaming' }); next(b, { interest: 'Tech' }); await pause(2500); assert.ok(![a, b].some(p => p.s.got.some(g => g.t === 'matched')));
+  next(b); await pause(1700); assert.ok(!a.s.got.some(g => g.t === 'matched')); next(a, { max: 0 }); assert.equal((await a.s.wait('matched')).paid, 0); assert.equal((await b.s.wait('matched')).paid, 0); assert.equal((await me(a.u)).gems, 30); bye(a, b);
+});
 test('VIP chooses without paying', async () => {
   const a = await online(), b = await online(); await vip(a.u); next(a, { gender: 'f', lang: 'Derja', interest: 'Music' }); next(b); const m = await a.s.wait('matched'); assert.equal(m.paid, 0); assert.equal(m.me.gems, 30); bye(a, b);
 });

@@ -56,6 +56,8 @@
 "look_h":"On cherche quelqu’un",
 "look_p":"Ta vidéo n’est envoyée à personne avant le début de l’appel. Si c’est calme, tu es peut-être là avant tout le monde ce soir.",
 "look_stop":"Arrêter la recherche",
+"look_none":"Personne ne correspond à tes choix pour l’instant. Sans choisir, c’est gratuit.",
+"look_all":"Chercher sans choisir",
 "off_h":"Tu es hors ligne",
 "off_p":"La connexion s’est coupée. Appuie sur « Lancer le chat vidéo » pour revenir.",
 "gone_h":"L’autre personne est partie",

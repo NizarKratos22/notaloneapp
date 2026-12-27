@@ -56,6 +56,8 @@
 "look_h":"Looking for someone",
 "look_p":"Your video is not sent until you are matched. If it is quiet, you may be the first one here tonight.",
 "look_stop":"Stop looking",
+"look_none":"Nobody fits your choices yet. Searching everyone is free.",
+"look_all":"Search everyone",
 "off_h":"You are offline",
 "off_p":"The connection dropped. Press “Start video chat” to come back.",
 "gone_h":"They left the call",

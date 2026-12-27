@@ -226,14 +226,20 @@ function lobby(title, text) {
   press('#start', () => go(isPretend())); press('#fake', () => go(true)); press('#recent', recentSheet);
 }
 const online = () => connect({ heard, dropped: () => { if (me?.status === 'verified') lobby(t('off_h'), t('off_p')); } });
+const ALONE = 12000; // a little longer than the server holds out for a common language
+let search = 0, asked = false; // the search that counts is the last one; asked: the server has not answered it yet
 async function find() {
   if (me.vip && me.vip <= Date.now()) { me = await api('me').catch(() => me); if (!me.vip && price()) return lobby(); } // VIP ended meanwhile: the price is shown first
   if (!camera()) return lobby(undefined, t('e_cam'));
   if (history.state?.orka !== 1) history.pushState({ orka: 1 }, ''); // the phone's back button must find something to close
-  endCall();
-  show('search', `<h1>${h('look_h')}</h1>${seat}<p>${h('look_p')}</p>`, `<button class="btn line" id="stop">${h('look_stop')}</button>`, find);
-  press('#stop', stop);
-  try { await online(); if (body.dataset.screen === 'search') say({ t: 'next', gender: filter.gender, lang: filter.lang, interest: filter.interest, max: told }); } catch {} // a lost line already leads to the lobby
+  endCall(); const turn = ++search, choosy = (filter.gender || filter.lang || filter.interest) && me.left !== 0; // a choice nobody fits would wait for ever: after a while there is a way out
+  show('search', `<h1>${h('look_h')}</h1>${seat}<p id="none" role="status">${h('look_p')}</p>`, `${choosy ? `<button class="btn" id="all" hidden>${h('look_all')}</button>` : ''}<button class="btn line" id="stop">${h('look_stop')}</button>`, find);
+  press('#stop', stop); press('#all', () => { for (const k in filter) filter[k] = ''; told = price(); return find(); });
+  const none = $('#none'), all = $('#all');
+  try { await online(); } catch { return; } // a lost line already leads to the lobby
+  if (turn !== search || body.dataset.screen !== 'search') return;
+  asked = true; say({ t: 'next', gender: filter.gender, lang: filter.lang, interest: filter.interest, max: told });
+  if (choosy) setTimeout(() => { if (all.isConnected) { none.textContent = t('look_none'); all.hidden = false; } }, ALONE);
 }
 function stop() { say({ t: 'stop' }); lobby(); }
 
@@ -246,6 +252,8 @@ const off = { audio: false, video: false }; // what someone switched off stays o
 function obey() { camera()?.getTracks().forEach(t => { t.enabled = !off[t.kind]; }); mine.classList.toggle('dark', off.video); }
 async function heard(m) {
   if (m.me) { me = m.me; if (!call) drawNav(); }
+  if (m.t === 'waiting') asked = false;
+  if (m.t === 'matched' && asked) return; // it belongs to the search before this one, which the server has ended by now
   if (m.t === 'matched') return ['search', 'call'].includes(body.dataset.screen) ? begin(m) : say({ t: 'stop' }); // it crossed a Stop on the way
   if (m.t === 'signal') { if (call?.room === m.room) { if (m.data?.cam !== undefined) theirCamera(m.data.cam); else call.signal(m.data); } return; }
   if (m.t === 'left') return call && after(t('gone_h'), m.back ? many('gems_back', m.back) : t('gone_p'), last);
