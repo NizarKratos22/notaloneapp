@@ -256,7 +256,7 @@ async function heard(m) {
   if (m.t === 'matched' && asked) return; // it belongs to the search before this one, which the server has ended by now
   if (m.t === 'matched') return ['search', 'call'].includes(body.dataset.screen) ? begin(m) : say({ t: 'stop' }); // it crossed a Stop on the way
   if (m.t === 'signal') { if (call?.room === m.room) { if (m.data?.cam !== undefined) theirCamera(m.data.cam); else call.signal(m.data); } return; }
-  if (m.t === 'left') return call && after(t('gone_h'), m.back ? many('gems_back', m.back) : t('gone_p'), last);
+  if (m.t === 'left') return call && after(t(m.failed ? 'fail_h' : 'gone_h'), m.back ? many('gems_back', m.back) : t(m.failed ? 'fail_p' : 'gone_p'), last);
   if (m.t === 'ended') { endCall(true); return after(m.why === 'reported' ? t('rep_h') : t('block_h'), t('never'), m.why === 'blocked' ? last : undefined); }
   if (m.t === 'noted') return toast(t(m.why === 'reported' ? 'noted_rep' : 'noted_block'));
   if (m.t === 'limit') { lobby(t('lim_h'), t('lim_p')); return shopSheet(); }
@@ -281,10 +281,10 @@ function begin(m) {
   const both = [...m.shared.langs, ...m.shared.interests].map(label).join(E.rtl() ? '، ' : ', '), room = m.room, cam = camera();
   if (!cam) return stop();
   call = startCall({
-    room, caller: m.caller, ice: cfg.ice, relay: cfg.relay, stream: cam,
+    room, caller: m.caller, ice: m.ice, relay: m.relay, stream: cam,
     onVideo: s => { remote.srcObject = s; },
     onLive: () => { const s = $('#state'); if (s) s.textContent = t('live'); body.classList.add('live'); stage.sound.quiet(true); }, // from here on they hear each other, and nothing else
-    onLost: () => { say({ t: 'stop' }); after(t('fail_h'), t('fail_p')); },
+    onLost: () => { say({ t: 'stop', failed: true }); after(t('fail_h'), t('fail_p')); },
   });
   body.classList.remove('live'); them.classList.toggle('veiled', veiled()); them.classList.remove('dark');
   const tool = (id, text, name, isOff) => `<button class="tool" id="${id}" ${name ? `aria-pressed="${isOff}" aria-label="${h(name)}"` : ''}><i>${ICON[id]}</i><span>${h(text)}</span></button>`;

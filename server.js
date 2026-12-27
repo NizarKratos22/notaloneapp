@@ -1,7 +1,7 @@
 // Orkali: pages, sign-in, 18+ check, shop and calls. Each part lives in its own file in lib/.
 import http from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
-import { PORT, DEMO, ICE, RELAY, TRUST_PROXY, IP_HEADER, LANGS, INTERESTS, GENDERS, setSite, siteUrl } from './lib/config.js';
+import { PORT, DEMO, CAN_RELAY, TRUST_PROXY, IP_HEADER, LANGS, INTERESTS, GENDERS, setSite, siteUrl } from './lib/config.js';
 import { q, ADMIN_KEY, keyFile, sha, Fail, getUser, publicMe, deleteUser, limit, seen } from './lib/store.js';
 import { settings, change } from './lib/settings.js';
 import { sendCode, checkCode, forgetCode, newSession, sessionUser, endSession, providers, startTrip, endTrip, useTicket, demoPerson, mailOn } from './lib/signin.js';
@@ -23,7 +23,7 @@ const safe = () => saved().catch(() => { throw new Fail(503, 'server'); });
 const enter = u => ({ token: newSession(u.id), me: publicMe(u) });
 const mine = (user, id) => { const o = getOrder(id); if (!o || o.user_id !== user.id) throw new Fail(404, 'missing'); return o; };
 const open = { // no session needed
-  'GET /api/config': () => ({ demo: DEMO, ice: ICE, relay: RELAY, langs: LANGS, interests: INTERESTS, genders: GENDERS, signin: providers(), mail: mailOn, online: onlineCount(), ...catalogue() }),
+  'GET /api/config': () => ({ demo: DEMO, langs: LANGS, interests: INTERESTS, genders: GENDERS, signin: providers(), mail: mailOn, online: onlineCount(), ...catalogue() }),
   'POST /api/code': ({ body, ip }) => { limit('code:' + ip, 30, 6e5); return sendCode(body.email, TEXT[locale(body.lang)], ip); },
   'POST /api/login': ({ body, ip }) => { limit('login:' + ip, 60, 6e5); return enter(checkCode(body.email, body.code, body.id)); },
   'POST /api/ticket': ({ body, cookie }) => enter(useTicket(body.ticket, cookie('orkali_trip'))),
@@ -132,5 +132,6 @@ server.listen(PORT, process.env.HOST ?? '127.0.0.1', () => {
   setSite(`http://localhost:${server.address().port}`);
   console.log(`Orkali running: ${siteUrl()}\nAdmin page:    ${siteUrl()}/admin  (key: ${process.env.ADMIN_KEY ? 'the ADMIN_KEY setting' : keyFile})${DEMO ? '\nDEMO MODE: login codes show on screen and payments are pretend.' : ''}`);
   if (waitingForSeller) console.warn('Payments are off: fill in SELLER_NAME, SELLER_ADDRESS, SELLER_PHONE and SELLER_EMAIL. The law wants buyers to see them before paying.');
+  if (!DEMO && !CAN_RELAY) console.warn('Video relay: off. Calls between some mobile networks do not connect. See "A TURN server" in README.md.');
   if (!DEMO && !siteUrl().startsWith('https:')) console.warn('Set SITE_URL to the public https address, or sign-in and payments cannot come back.');
 });

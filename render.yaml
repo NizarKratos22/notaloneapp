@@ -13,8 +13,10 @@ services:
       - { key: HOST, value: 0.0.0.0 }
       - { key: IP_HEADER, value: cf-connecting-ip }
       - { key: HOSTED_BY, value: "Render and Supabase, Frankfurt, Germany" }
-      - { key: ICE_SERVERS, value: '[{"urls":"stun:stun.cloudflare.com:3478"}]' } # enough for first tests. A TURN server is needed before you open.
+      - { key: ICE_SERVERS, value: '[{"urls":"stun:stun.cloudflare.com:3478"}]' } # helps two phones find each other
       - { key: ADMIN_KEY, generateValue: true } # read it on Render, under Environment
-      - { key: DATABASE_URL, sync: false } # Render asks for these three. This one is the "Session pooler" text from Supabase.
+      - { key: DATABASE_URL, sync: false } # Render asks for these when the site is first made, never later. This one is the "Session pooler" text from Supabase.
       - { key: BREVO_API_KEY, sync: false } # these two send the sign-in codes
       - { key: MAIL_FROM, sync: false }
+      - { key: TURN_KEY_ID, sync: false } # these two pass the video along when two phones cannot reach each other. Where to get them: "On Render" in README.md
+      - { key: TURN_KEY_API_TOKEN, sync: false }

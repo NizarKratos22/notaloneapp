@@ -127,7 +127,8 @@ A line with nothing after the `=` counts as no line. This file will hold your se
 | `DATABASE_URL` | A separate Postgres database, for example at Supabase. For hosts that wipe their files. Needs `ADMIN_KEY` too. | the file `data/orka.db` |
 | `DATA_DIR` | Where the database file is kept | `data` |
 | `ADMIN_KEY` | Your own key for the admin page. At least 20 random characters: with a shorter one Orkali does not start outside demo mode. | the key in `data/admin-key.txt` |
-| `ICE_SERVERS`, `FORCE_RELAY` | The TURN server, see "Putting it online" | none |
+| `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Cloudflare's TURN server, see "Putting it online" | none |
+| `ICE_SERVERS`, `FORCE_RELAY` | Another TURN server, and whether every call has to go through it | none |
 | `TERMS_VERSION` | Date of the rules, privacy and purchase texts | `2026-12-27` |
 | `TEXTS_CHECKED` | `1` once a lawyer has read these three texts. Until then they carry a "draft" note. | off |
 | `HOSTED_BY`, `INPDP_NUMBER` | Shown on the privacy page: who runs your server and in which country, and the number of your data declaration | "missing" |
@@ -204,7 +205,7 @@ Both are free. Render runs Orkali, and Supabase keeps the accounts, gems, orders
 **Then Orkali (render.com)**
 
 4. Press **New**, then **Blueprint**, and choose the GitHub repository. The file `render.yaml` holds the other settings.
-5. Render asks for `DATABASE_URL`, `BREVO_API_KEY` and `MAIL_FROM`. The last two come from a brevo.com account and send the sign-in codes. Without them nobody can sign in.
+5. Render asks for `DATABASE_URL`, `BREVO_API_KEY`, `MAIL_FROM`, `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`. The Brevo ones come from a brevo.com account and send the sign-in codes. The TURN ones come from Cloudflare and let calls connect on mobile networks: see "A TURN server" below. Render asks only once. On a site that already runs, add them by hand under **Environment**.
 6. When it runs, open the address Render gives you, ending in `.onrender.com`. The admin key is on Render under **Environment**, as `ADMIN_KEY`.
 7. For your own address, add orkali.com under **Settings**, **Custom Domains**, then add the setting `SITE_URL` with `https://orkali.com`.
 
@@ -237,12 +238,16 @@ To stay awake all the time, change `plan: free` to `plan: 0.5c-512mb` in `render
    With another web server, make sure it also passes WebSocket connections for `/ws`, or nobody can be matched.
 3. **`DEMO=0`.**
 4. **`TRUST_PROXY=1`**, only when such a web server is in front. Without it Orkali thinks that all visitors are one person, and email codes stop after 30 in ten minutes.
-5. **A TURN server.** It passes the video along when two phones cannot reach each other directly, which happens on mobile networks. You can rent one or run coturn. In your settings file, on one line:
+5. **A TURN server.** It passes the video along when two phones cannot reach each other directly, which happens on mobile networks. Cloudflare has one with 1,000 GB free each month, then $0.05 per GB (December 2026). It does not stop by itself at 1,000 GB, so set a budget alert there. In the Cloudflare dashboard open Realtime, then TURN Server, create a key, and copy both parts:
+
+       TURN_KEY_ID=...
+       TURN_KEY_API_TOKEN=...
+
+   Orkali says `Video relay: ready.` in its log when the key works. With another TURN server, use this instead, on one line:
 
        ICE_SERVERS=[{"urls":"turn:turn.orkali.com:3478","username":"...","credential":"..."}]
-       FORCE_RELAY=1
 
-   With `FORCE_RELAY=1` all video goes through it, so callers never see each other's internet address. All that traffic is then yours to pay. The TURN name and password reach every visitor's browser, so use a service where you can set a limit.
+   Only calls that cannot connect directly go through it. With `FORCE_RELAY=1` all of them do, so callers never see each other's internet address, and all that traffic counts. Then no call connects when the TURN server does not work. The TURN password reaches only people who passed the 18+ check and have just been matched. It works for up to three hours, and somebody could copy it and send other traffic at your cost, so look at the numbers at Cloudflare now and then.
 6. **Backups.** Everything is in `data/orka.db`: accounts, orders, gems, reports. Make a copy every day, and keep it on another machine:
 
        node -e "new (require('node:sqlite').DatabaseSync)('data/orka.db').exec(\"VACUUM INTO 'orkali-backup.db'\")"

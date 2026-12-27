@@ -32,7 +32,7 @@ export function startCall({ room, caller, ice, relay, stream, onVideo, onLive, o
     if (over || !d) return;
     if (d.sdp) {
       await pc.setRemoteDescription(d.sdp);
-      for (const i of early.splice(0)) await pc.addIceCandidate(i);
+      for (const i of early.splice(0)) await pc.addIceCandidate(i).catch(() => {}); // one bad road does not close the others
       if (d.sdp.type === 'offer') { await pc.setLocalDescription(); out({ sdp: pc.localDescription }); }
     } else if (d.ice) pc.remoteDescription ? await pc.addIceCandidate(d.ice) : early.push(d.ice);
   }

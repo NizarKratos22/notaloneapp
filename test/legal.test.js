@@ -55,9 +55,10 @@ test('the draft notice goes away only when a lawyer has read the texts, demo mod
   }
 });
 test('a sentence shows only while it is true', () => {
-  const relay = pages({ FORCE_RELAY: '1', ICE_SERVERS: '[{"urls":"turn:turn.test"}]', WELCOME_GEMS: '0', FREE_MATCHES: '7' }), plainly = pages({ FORCE_RELAY: '0', ICE_SERVERS: '[]', WELCOME_GEMS: '30', FREE_MATCHES: '0' }), closed = pages({ DEMO: '0' });
-  const finder = pages({ FORCE_RELAY: '0', ICE_SERVERS: '[{"urls":"stun:stun.test"}]' }), helper = pages({ FORCE_RELAY: '0', ICE_SERVERS: '[{"urls":["stun:stun.test","turns:turn.test"]}]' }), other = { finder: 'Il voit ton adresse IP, mais l’appel ne passe pas par lui.', helper: 'fait passer l’appel quand' };
-  for (const [o, seen] of [[finder, 'finder'], [helper, 'helper'], [relay, ''], [plainly, '']]) for (const k in other) assert.equal(plain(o.privacyfr).includes(other[k]), k === seen);
+  const relay = pages({ FORCE_RELAY: '1', ICE_SERVERS: '[{"urls":"turn:turn.test","username":"u","credential":"p"}]', WELCOME_GEMS: '0', FREE_MATCHES: '7' }), plainly = pages({ FORCE_RELAY: '0', ICE_SERVERS: '[]', WELCOME_GEMS: '30', FREE_MATCHES: '0' }), closed = pages({ DEMO: '0' });
+  const finder = pages({ FORCE_RELAY: '0', ICE_SERVERS: '[{"urls":"stun:stun.test"}]' }), helper = pages({ FORCE_RELAY: '0', ICE_SERVERS: '[{"urls":["stun:stun.test","turns:turn.test"],"username":"u","credential":"p"}]' }), cloudflare = pages({ TURN_KEY_ID: 'k', TURN_KEY_API_TOKEN: 't', TURN_URL: 'http://127.0.0.1:9' }), forced = pages({ FORCE_RELAY: '1', TURN_KEY_ID: 'k', TURN_KEY_API_TOKEN: 't', TURN_URL: 'http://127.0.0.1:9' }), other = { finder: 'Il voit ton adresse IP, mais l’appel ne passe pas par lui.', helper: 'fait passer l’appel quand' };
+  for (const [o, seen] of [[finder, 'finder'], [helper, 'helper'], [cloudflare, 'helper'], [relay, ''], [forced, ''], [plainly, '']]) for (const k in other) assert.equal(plain(o.privacyfr).includes(other[k]), k === seen);
+  for (const l of LANGS) { assert.ok(cloudflare['privacy' + l].includes('Cloudflare')); for (const o of [finder, helper, relay, plainly]) assert.ok(!o['privacy' + l].includes('Cloudflare')); }
   // every sentence marked with this word, up to its first placeholder, in every language
   const found = (o, name, x) => texts(DOCS[name]).filter(t => t.if === x).flatMap(t => LANGS.map(l => plain(o[name + l]).includes(t[l].split(/[{*]/)[0])));
   const shows = (...a) => found(...a).length > 0 && found(...a).every(Boolean), hides = (...a) => found(...a).length > 0 && !found(...a).some(Boolean);
