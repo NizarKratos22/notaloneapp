@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-process.env.FREE_MATCHES = '2'; process.env.SHOW_ONLINE_FROM = '2';
-const { pair, vip, online, req } = await import('./support/helper.js');
+process.env.FREE_MATCHES = '2'; process.env.SHOW_ONLINE_FROM = '2'; process.env.STAY_MS = '900';
+const { pair, vip, online, req, as, admin, verified, toPending } = await import('./support/helper.js');
 
 test('two verified people match, exchange signals, and skipping tells the other', async () => {
   const p = await pair(); assert.equal(p.ma.room, p.mb.room); assert.notEqual(p.ma.caller, p.mb.caller); assert.deepEqual(p.ma.shared.interests, ['Music']);
@@ -20,6 +20,11 @@ test('a daily limit, when the owner sets one, stops free matches and VIP lifts i
 test('the live count is real, and hidden while few people are here', async () => {
   await new Promise(r => setTimeout(r, 200)); assert.equal((await req('/api/config')).online, null); const a = await online(); assert.equal((await req('/api/config')).online, null);
   const b = await online(); assert.equal((await req('/api/config')).online, 2); a.s.close(); b.s.close();
+});
+test('everyone with Orkali open is counted once, and only while it is open', async () => {
+  const [u, v] = [await verified(), await verified()], n = async x => (await as(x)('here')).n; assert.equal(await n(u), 1); assert.equal(await n(u), 1); assert.equal(await n(v), 2);
+  assert.equal(await n(await toPending()), null); const { u: w, s } = await online(); assert.equal(await n(w), 3); assert.equal((await admin('now')).online, 3);
+  await as(v)('out', {}); assert.equal(await n(u), 2); s.close(); await new Promise(r => setTimeout(r, 1100)); assert.equal(await n(u), 1);
 });
 test('a match paid with gems, or with VIP, does not use up the free ones', async () => {
   const p = await pair({}, {}, { gender: 'f' }), left = async u => (await req('/api/me', null, { authorization: 'Bearer ' + u.token })).left; assert.equal(await left(p.a), 2); assert.equal(await left(p.b), 1);

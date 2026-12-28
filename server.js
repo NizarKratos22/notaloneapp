@@ -11,7 +11,7 @@ import { list as passed } from './lib/passed.js';
 import { on as amazon } from './lib/faces.js';
 import { catalogue, buy, settle, settleByRef, getOrder, publicOrder, ordersOf, gemsOf, money, books, gift, markRefunded } from './lib/shop.js';
 import { flouciSigned, pretendPay, waitingForSeller } from './lib/gateways.js';
-import { attach, kick, onlineCount, facing, resting } from './lib/calls.js';
+import { attach, kick, near as nearby, onlineCount, facing, resting } from './lib/calls.js';
 import { recent } from './lib/met.js';
 import { thread, send as write } from './lib/messages.js';
 import { saved } from './lib/remote.js';
@@ -36,6 +36,7 @@ const open = { // no session needed
 };
 const member = {
   'GET /api/me': ({ user }) => publicMe(user),
+  'GET /api/here': ({ user }) => ({ n: nearby(user) }), // I am here; how many are we?
   'POST /api/birth': ({ user, body }) => birth(user, body),
   'POST /api/challenge': ({ user, body }) => challenge(user, { ...body, lang: locale(body.lang) }),
   'POST /api/selfie': ({ user, body }) => selfie(user, body),

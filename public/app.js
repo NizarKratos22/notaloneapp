@@ -250,10 +250,10 @@ function lobby(title, text) {
   const first = !greeted && me.gems === cfg.welcome; greeted = true; saved.greeted = '1';
   title ??= t(first ? 'in_now' : 'ready_h', { name: me.name }); text ??= first && cfg.welcome ? t('in_gems', { welcome: cfg.welcome }) : '';
   const soon = me.vip && me.vip - Date.now() < 3 * 864e5 ? t('app_vip_soon', { date: date(me.vip, { day: 'numeric', month: 'long' }) }) : '';
-  show('lobby', `<h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ''}${seat}${soon ? `<p>${esc(soon)}</p>` : ''}`,
+  show('lobby', `<h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ''}${crowd}${seat}${soon ? `<p>${esc(soon)}</p>` : ''}`,
     `<fieldset class="who"><legend class="sr">${h('who')}</legend>${[['f', 'who_f'], ['', 'any_who'], ['m', 'who_m']].map(([v, k]) => `<label><input type="radio" name="gender" value="${v}" ${filter.gender === v ? 'checked' : ''}><span>${h(k)}</span></label>`).join('')}</fieldset><p class="fine">${h('who_note')}</p>
     <div class="dial" id="lang"><div class="wheel"></div></div><div class="dial" id="interest"><div class="wheel"></div></div>
-    <div class="go"><button class="btn start" id="start">${h('hero_cta')}</button><button class="nocam" id="nocam" aria-label="${h('voice_l')}" title="${h('voice_l')}">${ICON.voice}<span>${h('voice')}</span></button></div><p class="cost" id="cost" aria-live="polite"></p>
+    <h2 class="how" id="how">${h('how')}</h2><div class="go" role="group" aria-labelledby="how"><button class="btn" id="start">${ICON.cam}<span>${h('with_cam')}</span></button><button class="btn voice" id="nocam">${ICON.voice}<span>${h('voice')}</span></button></div><p class="fine">${h('how_p')}</p><p class="cost" id="cost" aria-live="polite"></p>
     <div class="links">${cfg.demo && !camera() ? `<button class="link" id="fake">${h('test_pic')}</button>` : ''}<button class="link" id="recent">${h('recent')}<b class="badge" hidden></b></button></div>`, () => lobby()); badge();
   const tell = () => { const n = told = price(), any = filter.gender || filter.lang || filter.interest; $('#cost').textContent = [any ? (me.vip ? t('cost_vip') : many('cost_n', n)) : t('cost_free'), me.left === null ? '' : t('left', { n: me.left })].filter(Boolean).join('\n'); };
   $$('[name=gender]').forEach(r => r.onchange = () => { filter.gender = r.value; tell(); });
@@ -265,8 +265,17 @@ function lobby(title, text) {
     if (voice && !me.face.at && !me.face.wait && saved.nopic !== '1') return pictureSheet(() => { saved.nopic = '1'; return go(test, true); }); // asked once: what will people see?
     off.video = voice; await startCamera({ test, name: me.name, video: !voice }); find();
   };
-  press('#start', () => go(isPretend())); press('#nocam', () => go(isPretend(), true)); press('#fake', () => go(true)); press('#recent', recentSheet);
+  press('#start', () => go(isPretend())); press('#nocam', () => go(isPretend(), true)); press('#fake', () => go(true)); press('#recent', recentSheet); countPeople();
 }
+// How many people are here right now, on the lobby and during a search. Asking is also how the server knows that this page is open.
+const crowd = '<p class="here" id="here"></p>'; let people = null, asking = 0, soonAgain = 0;
+function tellPeople() { const p = $('#here', view); if (p) p.textContent = people > 1 ? t('online', { n: people }) : people ? t('alone') : ''; return p; }
+async function countPeople() {
+  clearTimeout(soonAgain); const mine = ++asking; if (!tellPeople() || document.hidden) return;
+  const r = await api('here').catch(() => null); if (mine !== asking) return;
+  people = r?.n ?? null; if (tellPeople()) soonAgain = setTimeout(countPeople, 12e3); // no answer: no number, rather than an old one
+}
+document.addEventListener('visibilitychange', countPeople);
 const online = () => connect({ heard, dropped: () => { if (me?.status === 'verified') lobby(t('off_h'), t('off_p')); } });
 const ALONE = 12000; // a little longer than the server holds out for a common language
 let search = 0, asked = false; // the search that counts is the last one; asked: the server has not answered it yet
@@ -275,8 +284,8 @@ async function find() {
   if (!camera()) return lobby(undefined, t(off.video ? 'e_mic' : 'e_cam'));
   if (history.state?.orka !== 1) history.pushState({ orka: 1 }, ''); // the phone's back button must find something to close
   endCall(); const turn = ++search, choosy = (filter.gender || filter.lang || filter.interest) && me.left !== 0; // a choice nobody fits would wait for ever: after a while there is a way out
-  show('search', `<h1>${h('look_h')}</h1>${seat}<p id="none" role="status">${h('look_p')}</p>`, `${choosy ? `<button class="btn" id="all" hidden>${h('look_all')}</button>` : ''}<button class="btn line" id="stop">${h('look_stop')}</button>`, find);
-  press('#stop', stop); press('#all', () => { for (const k in filter) filter[k] = ''; told = price(); return find(); });
+  show('search', `<h1>${h('look_h')}</h1>${crowd}${seat}<p id="none" role="status">${h(off.video ? 'look_v' : 'look_p')}</p>`, `${choosy ? `<button class="btn" id="all" hidden>${h('look_all')}</button>` : ''}<button class="btn line" id="stop">${h('look_stop')}</button>`, find);
+  countPeople(); press('#stop', stop); press('#all', () => { for (const k in filter) filter[k] = ''; told = price(); return find(); });
   const none = $('#none'), all = $('#all');
   try { await online(); } catch { return; } // a lost line already leads to the lobby
   if (turn !== search || body.dataset.screen !== 'search') return;

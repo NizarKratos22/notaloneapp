@@ -30,7 +30,7 @@ This is **demo mode**: login codes are shown on the screen, payments are pretend
 1. Open http://localhost:4321/app in two windows, side by side. In demo mode each window or tab is its own person. Type the address in each one: a duplicated tab is the same person twice.
 2. In both: sign in, give a birth date over 18, tick the two boxes, choose "Use test picture" (or your camera) and send the photo. Then answer the short questions (name, languages and so on).
 3. Open the admin page in a third window, go to "Checks" and approve both people.
-4. Back in the two windows, press "Start video chat" in each. They find each other, in about ten seconds if they share no language.
+4. Back in the two windows, press "With camera" or "Voice only" in each. They find each other, in about ten seconds if they share no language.
 
 You cannot try the demo from a phone: it only answers on this computer, and browsers only open the camera on `localhost` or on an https address.
 
@@ -139,7 +139,7 @@ A line with nothing after the `=` counts as no line. This file will hold your se
 | `FAIR_SECONDS` | Gems come back if the other person leaves sooner than this | 10 |
 | `LANGUAGE_HOLD` | Seconds to look for someone who shares a language, before anyone else | 10 |
 | `REMATCH_HOLD` | Seconds to look for someone new, before the same person again | 6 |
-| `SHOW_ONLINE_FROM` | Below this many people, the number of people online stays hidden | 20 |
+| `SHOW_ONLINE_FROM` | Below this many people, the number of people online stays hidden on the first page. Inside the app people always see the real number | 20 |
 
 Three more numbers can only be changed inside `lib/config.js`: `REPORTS_TO_SUSPEND` (how many different people must report someone before the account is paused, 3), `INSTANT_REPORTS` (how many "looks under 18" reports of one person a day are believed at once, 5) and `RECENT_DAYS` (how long a finished call can still be reported, 14).
 
