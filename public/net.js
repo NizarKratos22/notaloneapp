@@ -7,6 +7,8 @@ export const remember = demo => { store = demo ? sessionStorage : localStorage; 
 export const token = { get: () => store.getItem('token'), set: v => store.setItem('token', v), drop: () => store.removeItem('token') };
 let signedOut = () => {};
 export const onSignedOut = f => { signedOut = f; };
+// Signed out in another tab: this one must not go on showing what belongs to that person. Somebody else signed in there: start again as them.
+addEventListener('storage', e => { if (e.key === 'token' && e.storageArea === store && e.oldValue) e.newValue ? location.reload() : signedOut(); });
 
 export async function api(path, body) {
   let r;

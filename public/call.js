@@ -39,5 +39,11 @@ export function startCall({ room, caller, ice, relay, stream, onVideo, onLive, o
   const inOrder = f => { queue = queue.then(f).catch(e => { if (!over) console.error(e); }); };
   if (caller) inOrder(async () => { await pc.setLocalDescription(); out({ sdp: pc.localDescription }); });
   const swap = s => s.getTracks().forEach(t => pc.getSenders().find(x => x.track?.kind === t.kind)?.replaceTrack(t)); // after the camera had to be restarted
-  return { room, close, swap, signal: d => inOrder(() => take(d)) };
+  // How loud each of the two is right now, from 0 to 1. Only asked while a camera is off.
+  async function loud(end, type) {
+    if (!end) return 0; const now = end.getSynchronizationSources?.()[0]?.audioLevel; if (now !== undefined) return now;
+    for (const r of (await end.getStats()).values()) if (r.type === type && r.audioLevel !== undefined) return r.audioLevel; return 0;
+  }
+  const levels = () => { const voice = x => x.track?.kind === 'audio'; return over ? [0, 0] : Promise.all([loud(pc.getReceivers().find(voice), 'inbound-rtp'), loud(pc.getSenders().find(voice), 'media-source')]).catch(() => [0, 0]); };
+  return { room, close, swap, levels, signal: d => inOrder(() => take(d)) };
 }

@@ -23,7 +23,7 @@ test('every text used in the code exists', () => {
 });
 test('every text is used somewhere', () => {
   const list = (dir, re) => readdirSync(new URL('../' + dir, import.meta.url)).filter(f => re.test(f)).map(f => file(dir + '/' + f)), all = [...list('public', /\.(js|html)$/), ...list('public/desk', /\.js$/), ...list('lib', /\.js$/), file('server.js')].join('\n');
-  const built = /^(r|i|g|n|e|d|sex|gw|mv|with|a_gift)_|_few$/; // put together from a word in the code, such as 'e_' + the name of the problem
+  const built = /^(r|i|g|n|e|d|ai|sex|gw|mv|with|a_gift)_|_few$/; // put together from a word in the code, such as 'e_' + the name of the problem
   for (const k of Object.keys(T.en)) assert.ok(built.test(k) || new RegExp(`\\b(ui_)?${k}\\b`).test(all), k);
 });
 test('language is picked from the saved choice, then the browser, then French', () => {

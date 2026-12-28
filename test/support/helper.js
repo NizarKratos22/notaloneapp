@@ -22,6 +22,8 @@ export async function login(email = `u${++n}@example.test`) { const c = await re
 export const PROFILE = { name: 'Test', gender: 'f', langs: ['Derja'], interests: ['Music'] };
 export const AGREE = { photo: true, rules: true, lang: 'fr' };
 export const PHOTO = 'data:image/jpeg;base64,' + 'A'.repeat(400);
+// Only the part of a JPEG that tells its size, and something that makes each one different.
+export const jpeg = (w, h, name = '') => 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, h >> 8, h & 255, w >> 8, w & 255, 3]), Buffer.alloc(300), Buffer.from(name)]).toString('base64');
 export async function toPending(extra = {}) {
   const u = await login(); u.name = 'N' + n; const me = as(u);
   await me('birth', { dob: '1995-05-05' }); await me('challenge', AGREE); await me('selfie', { image: PHOTO });

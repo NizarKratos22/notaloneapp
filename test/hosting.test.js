@@ -28,7 +28,7 @@ test('the database text from Supabase is understood, also with a password full o
 });
 test('a waiting photo survives a restart, and nobody can read it in the database', async () => {
   const H = await import('./support/helper.js'), { q } = await import('../lib/store.js'), { spawnSync } = await import('node:child_process'); q("INSERT INTO users(id,email,status,made_at) VALUES('p1','p1@example.test','needs_selfie',1)"); q("INSERT INTO users(id,email,status,made_at) VALUES('p1','p1@example.test','needs_selfie',1)").run();
-  const C = await import('../lib/check.js'), { getUser } = await import('../lib/store.js'); C.challenge(getUser('p1'), H.AGREE); C.selfie(getUser('p1'), { image: H.PHOTO }); assert.ok(!q('SELECT image FROM selfies').get().image.includes('AAAAAAAA'));
-  const again = key => spawnSync(process.execPath, ['--no-warnings', '-e', "import('./lib/check.js').then(c => { console.log(c.queue().pending[0]?.image ?? 'none'); process.exit(); })"], { cwd: new URL('..', import.meta.url), env: { ...process.env, ADMIN_KEY: key }, encoding: 'utf8' }).stdout.trim();
+  const C = await import('../lib/check.js'), { getUser } = await import('../lib/store.js'); C.challenge(getUser('p1'), H.AGREE); await C.selfie(getUser('p1'), { image: H.PHOTO }); assert.ok(!q('SELECT image FROM selfies').get().image.includes('AAAAAAAA'));
+  const again = key => spawnSync(process.execPath, ['--no-warnings', '-e', "import('./lib/check.js').then(async c => { console.log((await c.queue()).pending[0]?.image ?? 'none'); process.exit(); })"], { cwd: new URL('..', import.meta.url), env: { ...process.env, ADMIN_KEY: key }, encoding: 'utf8' }).stdout.trim();
   assert.equal(again(process.env.ADMIN_KEY), H.PHOTO); assert.equal(again('another-key-of-twenty-signs'), 'none'); assert.equal(getUser('p1').status, 'needs_selfie');
 });

@@ -1,7 +1,7 @@
 // Prices and gifts. A change is live for everyone at once, and people who already paid keep what they bought.
 import { t, h, esc, dinars } from '/i18n.js';
 import { $, $$, api, when, note, CALM } from '/desk/kit.js';
-const GROUPS = { vip_h: ['price_vip_week', 'price_vip_month', 'price_vip_season'], gems_h: ['price_gems_s', 'price_gems_m', 'price_gems_l'], a_costs: ['cost_gender', 'cost_lang', 'cost_interest'], a_free: ['welcome', 'free'] };
+const GROUPS = { vip_h: ['price_vip_week', 'price_vip_month', 'price_vip_season'], gems_h: ['price_gems_s', 'price_gems_m', 'price_gems_l'], a_costs: ['cost_gender', 'cost_lang', 'cost_interest', 'cost_message'], a_free: ['welcome', 'free'] };
 const money = k => k.startsWith('price_'), name = k => (money(k) ? h('pr_' + k.slice(6)) : h('d_set_' + k)), write = (k, v) => (money(k) ? dinars(v) : esc(String(v))), field = (k, v) => (money(k) ? String(v / 1000).replace('.', ',') : String(v));
 let root, now, since = 0, alive = 0;
 const read = (k, s) => { const n = Number(s.trim().replace(',', '.')); return s.trim() === '' || !Number.isFinite(n) ? NaN : money(k) ? Math.round(n * 1000) : n; };

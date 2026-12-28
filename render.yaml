@@ -20,3 +20,5 @@ services:
       - { key: MAIL_FROM, sync: false }
       - { key: TURN_KEY_ID, sync: false } # these two pass the video along when two phones cannot reach each other. Where to get them: "On Render" in README.md
       - { key: TURN_KEY_API_TOKEN, sync: false }
+      - { key: AWS_ACCESS_KEY_ID, sync: false } # these two let Amazon look at the faces first. They can stay empty: see "Amazon's face check" in README.md
+      - { key: AWS_SECRET_ACCESS_KEY, sync: false }

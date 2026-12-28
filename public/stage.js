@@ -2,7 +2,7 @@
 // app.js says which screen it is and what was chosen; this file only moves things. Each scene says what the water does.
 import E, { setTone, dress, tone, TONE } from '/look/tones.js';
 import '/look/calls.js'; import '/look/dial.js'; import '/look/sound.js';
-import { camera, isPretend } from '/camera.js';
+import { camera, showing, isPretend } from '/camera.js';
 
 const { $, $$, Spring, clamp, lerp, ramp } = E, body = document.body, SPRING = getComputedStyle(document.documentElement).getPropertyValue('--spring');
 const view = $('#view'), them = $('#them'), mine = $('#mine'), self = $('#self'), sign = $('#sign');
@@ -53,8 +53,20 @@ function drawSign() {
   }
   sign.classList.toggle('blank', bands.size === 1);
   for (const [k, el] of bands) if (!keep.has(k)) { bands.delete(k); el.remove(); }
-  $('.face', mine).replaceChildren(E.glyph(who));
+  if (!myFace) wearFace(mine, E.glyph(who));
 }
+/* the picture for when a camera is off, or the sign of someone who has none. Behind it wait three discs that grow with the voice */
+let myFace = null; const ownScreens = ['name', 'sex', 'langs', 'likes']; // there your sign grows with every answer
+const portrait = url => { const i = new Image(); i.src = url; i.alt = ''; i.className = 'pic'; return i; };
+const wearFace = (box, what) => $('.face', box).replaceChildren(...[3, 2, 1].map(n => Object.assign(document.createElement('i'), { className: 'say s' + n })), what);
+export function setFace(url) { if (url === myFace) return; myFace = url; wearFace(mine, url ? portrait(url) : E.glyph(who)); mine.classList.toggle('has', !!url); appear(); run(); }
+export function theirFace(url) { if (!mate) return; wearFace(them, portrait(url)); them.classList.add('has'); $$('.their', view).forEach(e => { e.replaceChildren(portrait(url)); e.classList.add('has'); }); }
+const quiet = { a: 0, b: 0 }; // each one falls slowly, so that the discs do not flicker between two words
+export function voice(theirs, yours) {
+  for (const [k, box, level] of [['a', them, theirs], ['b', mine, yours]]) { const v = level < .006 ? 0 : Math.min(1, .16 + Math.sqrt(level) * 1.7), was = quiet[k]; quiet[k] = v > was ? v : Math.max(0, was * .72 - .02); if (quiet[k] !== was) box.style.setProperty('--v', quiet[k].toFixed(2)); }
+}
+const appear = () => { const here = camera() || (myFace && !ownScreens.includes(body.dataset.screen)); mark.aim(G.seat && !here && !$('.seat[data-empty]', view) ? 1 : 0); pic.aim(G.seat && here ? 1 : 0); }; // your picture once there is one, your sign before that
+export const look = () => { mine.classList.toggle('dark', !showing()); };
 const call = () => ({ ...E.person(who), depth: .8 });
 /* me: { name, langs, interests }. from: the finger, when a choice was just made; word: what was chosen */
 export function setYou(me, { word, from } = {}) {
@@ -83,7 +95,7 @@ export function show(name, html) {
   if (old && now && !same && !E.still()) deck.animate([{ transform: `translate(${old.left - now.left}px, ${old.top - now.top}px)` }, { transform: 'none' }], { duration: 750, easing: SPRING, pseudoElement: '::before' });
   if (same && name !== 'search') { dirty = true; return run(); }
   const next = SCENE[name] ?? 'me'; if (next === 'match') return run(); // match() takes over from here
-  mark.aim(G.seat && !camera() && !$('.seat[data-empty]', view) ? 1 : 0); pic.aim(G.seat && camera() ? 1 : 0); self.classList.toggle('plain', isPretend());
+  appear(); look(); self.classList.toggle('plain', isPretend());
   settle(first ? 'jump' : undefined); shape.disconnect(); $$('.seat, .deck, .err', view).forEach(e => shape.observe(e));
   if (scene === 'leave' || (scene === 'match' && M.dir < 0)) after = next; else enter(next);
   run();
@@ -109,7 +121,7 @@ function startLook() {
   water.voices.forEach(v => bare(v)); you.on = other.on = false; dress(water); const speed = Math.max(400, Math.hypot(G.W, G.H) * .46), every = 2.1;
   Object.assign(K, { t: 0, r: [], next: .2, speed, every, gap: speed * every / Math.round(speed * every / G.gap), n: 0, back: -1e4 });
 }
-function look(dt) {
+function looking(dt) {
   if (E.still()) { bare(A, { x: P.x.v, y: P.y.v, mouth: P.r.v + 5, gap: K.gap, loud: 2, reach: 200, drift: P.r.v + K.gap * .6 }); return false; }
   K.t += dt; if (K.t > K.next) { K.next += K.every; K.r = [P.r.v, ...K.r].slice(0, 3); play('click'); }
   const beat = Math.floor((K.t - 1.15) / K.every); if (beat >= 0 && beat !== K.n - 1) { K.n = beat + 1; K.back = 0; const a = [-.75, -2.4, -1.4, .15, -3.3][beat % 5], d = Math.hypot(G.W, G.H) * .62; K.x = P.x.v + Math.cos(a) * d; K.y = P.y.v + Math.sin(a) * d; play('click', { far: 1, pan: Math.cos(a) * .7 }); }
@@ -127,7 +139,7 @@ const hushAll = () => { water.voices.forEach(v => bare(v)); you.on = other.on = 
 /* ---------- the match: two calls slide into phase, are the mark for a moment, and open into the call ---------- */
 const TIME = 1.6, M = {}; let hushMatch = () => {}; // runs by the real clock, so a slow phone never waits longer
 export function match(m) {
-  mate = { name: m.name, langs: [m.call.lang], likes: [m.call.like] }; them.dataset.tone = TONE[m.call.lang] ?? 'derja'; $('.face', them).replaceChildren(E.glyph(mate)); them.hidden = false; $$('.their', view).forEach(e => { e.replaceChildren(E.glyph(mate)); e.dataset.tone = them.dataset.tone; e.classList.toggle('same', them.dataset.tone === tone().name); });
+  mate = { name: m.name, langs: [m.call.lang], likes: [m.call.like] }; them.dataset.tone = TONE[m.call.lang] ?? 'derja'; wearFace(them, E.glyph(mate)); them.classList.remove('has'); them.hidden = false; $$('.their', view).forEach(e => { e.replaceChildren(E.glyph(mate)); e.dataset.tone = them.dataset.tone; e.classList.toggle('same', them.dataset.tone === tone().name); });
   scene = 'match'; after = null; hushAll(); wear(); lens.jump(0); mine.classList.remove('wide'); mark.aim(0); pic.aim(1);
   M.both = E.person({ langs: m.shared.langs, likes: m.shared.interests }); if (E.still() || !water.ok) return land();
   const a = { x: P.x.v || G.W / 2, y: P.y.v || G.H / 2 }, b = { x: G.W * (E.rtl() ? .2 : .8), y: -G.H * .06 };
@@ -166,6 +178,7 @@ function inCall(dt, moving) { if (pulse >= 0) { pulse += G.gap * 7 * dt; if (pul
 export const ripple = () => { if (!E.still()) { pulse = 0; run(); } }; // the picture was opened: one ring leaves it
 /* it closes again. cut: blocked or reported, so the two calls cancel each other out */
 const bye = { t: 0, cut: false };
+export function snap() { play('click'); E.buzz(12); if (!E.still()) mine.animate([{ filter: 'brightness(1.9)' }, { filter: 'none' }], { duration: 420, easing: 'ease-out' }); } // one of the three photos was taken
 export function leave(cut = false) {
   hushMatch(); if (scene === 'match') { M.dir = -1; body.classList.remove('meeting'); return; }
   if (scene !== 'call' && scene !== 'pose') return; scene = 'leave'; Object.assign(bye, { t: 0, cut }); lens.aim(0, { response: .38, damping: 1 }); play(cut ? 'silence' : 'click'); run();
@@ -177,7 +190,7 @@ function leaving(dt) {
 function left() { hushAll(); Object.assign(water.lens, { open: 0, window: 0, metric: 0 }); lens.jump(0); them.hidden = true; mine.classList.remove('wide'); mine.removeAttribute('style'); mate = null; dress(water); calm(); settle(); scene = 'rest'; enter(after ?? 'me'); return true; }
 
 /* ---------- one loop for everything; it stops when nothing moves ---------- */
-const PLAY = { me: rest, hush: rest, rest, look, pose: inCall, match: matching, call: inCall, leave: leaving };
+const PLAY = { me: rest, hush: rest, rest, look: looking, pose: inCall, match: matching, call: inCall, leave: leaving };
 function put() {
   if (!mine.classList.contains('wide')) mine.style.setProperty('transform', `translate3d(${P.x.v}px,${P.y.v}px,0) scale(${Math.max(0, P.r.v * pic.v) / 120})`);
   sign.style.setProperty('transform', `translate3d(${P.x.v}px,${P.y.v}px,0) scale(${Math.max(0, P.r.v * mark.v) / 100})`);

@@ -1,7 +1,8 @@
 // The app: sign in, 18+ check, a few questions, then meet people. One function per screen.
 import { esc, t, h, use, lang, LOCALE, menu, wireMenu, problem, dinars, date } from '/i18n.js';
 import { api, say, connect, hangUpLine, token, remember, onSignedOut } from '/net.js';
-import { camera, startCamera, stopCamera, photo, isPretend, onCameraLost } from '/camera.js';
+import { camera, showing, startCamera, stopCamera, photo, still, strip, isPretend, onCameraLost } from '/camera.js';
+import { load, cutter } from '/picture.js';
 import { startCall } from '/call.js';
 import * as stage from '/stage.js';
 
@@ -22,6 +23,7 @@ const ICON = {
   end: line('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
   mute: line('<rect class="dot" x="8.4" y="2" width="7.2" height="12" rx="3.6"/><path d="M4.8 11.4a7.2 7.2 0 0 0 14.4 0M12 18.6V22"/><path class="no" d="M4 3l16 18"/>'),
   cam: line('<rect class="dot" x="1.5" y="5.5" width="14" height="13" rx="4"/><path class="dot" d="M17 10.6l4.2-3a.9.9 0 0 1 1.4.7v7.4a.9.9 0 0 1-1.4.7l-4.2-3z"/><path class="no" d="M4 3l16 18"/>'),
+  voice: line('<rect class="dot" x="8.4" y="2" width="7.2" height="12" rx="3.6"/><path d="M4.8 11.4a7.2 7.2 0 0 0 14.4 0M12 18.6V22"/>'),
   sound: line('<path class="dot" d="M2.5 9.2h4L12 4.6v14.8l-5.5-4.6h-4z"/><path class="yes" d="M15.6 8.8a4.7 4.7 0 0 1 0 6.4"/><path class="yes" d="M18.8 5.8a9 9 0 0 1 0 12.4"/><path class="no" d="M16 9.3l5.4 5.4M21.4 9.3L16 14.7"/>'),
   block: line('<circle cx="12" cy="12" r="8.6"/><path d="M6.2 6.2l11.6 11.6"/>'),
   report: line('<path d="M12 4v9.5"/><circle class="dot" cx="12" cy="19.4" r="2"/>'),
@@ -66,25 +68,32 @@ sheet.onclose = () => { if (me && sheet.dataset.sheet === 'account') stage.setYo
 sheet.onclick = e => { if (e.target === sheet) sheet.close(); };
 
 function drawNav() {
-  const inside = me?.status === 'verified' && me.done;
+  const inside = me?.status === 'verified' && me.done, had = nav.contains(document.activeElement) && document.activeElement.id; // whoever stands on a button with the keyboard stays there
   nav.innerHTML = call ? '' : (inside ? '' : menu()) + soundButton() + (inside ? `<button class="gems" id="shop" aria-label="${me.vip ? h('vip_h') + ', ' : ''}${h('gems_n', { n: me.gems })}">${me.vip ? `<b>VIP</b>` : ''}<i class="gem"></i><span>${me.gems}</span></button>` : '') + (me ? `<button class="acct" id="acct" aria-label="${h('account')}"></button>` : '');
   wireMenu(nav, renamed); wireSound(nav);
   if ($('#shop')) $('#shop').onclick = () => shopSheet();
-  if ($('#acct')) { $('#acct').append(E.glyph(asCall(me))); $('#acct').onclick = accountSheet; }
+  if ($('#acct')) { $('#acct').append(myPicture()); $('#acct').onclick = accountSheet; }
+  if (had) $('#' + had, nav)?.focus({ preventScroll: true });
+}
+// News about this person that arrives by itself: only what changed is drawn, and a decision about the picture is told once.
+function fresh(m) {
+  const was = me; me = m; if (JSON.stringify(was) === JSON.stringify(m)) return;
+  myFace(); if (!call) drawNav(); badge(); if (was?.face.wait && !m.face.wait && !call && (m.face.no || m.face.at)) toast(t(m.face.no ? 'pic_no' : 'pic_ok'));
 }
 function renamed() { document.title = t('title'); $('#home').href = '/' + lang;
   const typed = $$('input[id], select[id]', view).map(i => [i.id, i.value, i.checked]); (redraw ?? route)(); // what was typed or ticked stays
   for (const [id, value, checked] of typed) { const i = $('#' + id, view); if (i) { Object.assign(i, { value, checked }); i.dispatchEvent(new Event('input', { bubbles: true })); } }
 }
+const myPicture = (u = me) => { if (!mypic) return E.glyph(asCall(u)); const i = new Image(); i.src = mypic; i.alt = ''; i.className = 'round'; return i; };
 const asCall = u => ({ name: u.name ?? '', langs: u.langs, likes: u.interests });
 const soundButton = () => `<button class="sound" id="sound" aria-pressed="${stage.sound.on}" aria-label="${h('app_sound')}">${ICON.sound}</button>`;
 const wireSound = root => { const b = $('#sound', root); if (b) b.onclick = () => { stage.sound.toggle(); b.setAttribute('aria-pressed', stage.sound.on); }; };
 function route() {
-  stage.setYou(me);
+  stage.setYou(me); myFace();
   if (me?.status !== 'verified') { endCall(); hangUpLine(); }
-  if (!['needs_selfie', 'verified'].includes(me?.status)) { stopCamera(); off.audio = off.video = false; mine.classList.remove('dark'); }
+  if (!['needs_selfie', 'verified'].includes(me?.status)) { stopCamera(); off.audio = off.video = false; }
   if (me?.status === 'verified' || me?.status === 'pending') return questions();
-  ({ new: birth, needs_selfie: selfie, underage: closed, suspended: closed }[me?.status] ?? door)();
+  ({ new: birth, needs_selfie: toSelfie, underage: closed, suspended: closed }[me?.status] ?? door)();
 }
 
 /* ---------- sign in ---------- */
@@ -133,19 +142,44 @@ function birth() {
     $('#no').onclick = () => sheet.close(); press('#yes', async () => { me = await api('birth', { dob }); sheet.close(); route(); }, sheet);
   });
 }
-function selfie() {
-  show('selfie', `<h1>${h('selfie_h')}</h1>${me.note ? `<p class="note">${h('n_' + me.note)}</p>` : ''}<p>${h('selfie_p')}</p>`,
-    `<label class="tick"><input type="checkbox" id="ok-photo"><span>${h('agree_photo')}</span></label><label class="tick"><input type="checkbox" id="ok-rules"><span>${h('agree_rules')}</span></label>${oops}
-    <button class="btn" id="go">${h('cam_on')}</button>${cfg.demo ? `<button class="link" id="fake">${h('test_pic')}</button>` : ''}`, selfie);
+let checked = false, pictureAsked = false; // checked: Amazon has just let this person in, so the first questions are still to come
+const toSelfie = () => (cfg.faces && !me.gender ? askSex : cfg.faces && !pictureAsked && !me.note && !me.face.at && !me.face.wait ? askPicture : selfie)(); // with Amazon these two come first, because it looks at everything at once
+const consent = (id, person) => `<label class="tick"><input type="checkbox" id="${id}"><span>${h(cfg.faces && !person ? (id === 'ok-pic' ? 'agree_pic_ai' : 'agree_ai') : id === 'ok-pic' ? 'agree_pic' : 'agree_photo')}</span></label>`;
+const choice = person => (cfg.faces ? `<button class="link" id="who">${h(person ? 'by_ai' : 'by_person')}</button>` : ''); // nobody has to show their face to Amazon
+function selfie(person = false) {
+  show('selfie', `<h1>${h('selfie_h')}</h1>${me.note ? `<p class="note">${h('n_' + me.note)}</p>` : ''}<p>${h(cfg.faces && !person ? 'selfie_ai' : 'selfie_p')}</p>`,
+    `${consent('ok-photo', person)}<label class="tick"><input type="checkbox" id="ok-rules"><span>${h('agree_rules')}</span></label>${oops}
+    <button class="btn" id="go">${h('cam_on')}</button>${choice(person)}${cfg.demo ? `<button class="link" id="fake">${h('test_pic')}</button>` : ''}`, () => selfie(person));
   const start = async test => {
-    const agree = { photo: $('#ok-photo').checked, rules: $('#ok-rules').checked, lang }; if (!agree.photo || !agree.rules) throw problem('agree');
-    await startCamera({ test, name: 'Orkali' }); pose((await api('challenge', agree)).gesture);
+    const agree = { photo: $('#ok-photo').checked, rules: $('#ok-rules').checked, lang, person }; if (!agree.photo || !agree.rules) throw problem('agree');
+    await startCamera({ test, name: 'Orkali' }); pose((await api('challenge', agree)).gesture, null, agree);
   };
-  press('#go', () => start(false)); press('#fake', () => start(true));
+  press('#go', () => start(false)); press('#fake', () => start(true)); press('#who', () => selfie(!person));
 }
-function pose(gesture) {
-  show('pose', `<h1>${h('g_' + gesture)}</h1><div class="lens"></div>`, `<button class="btn" id="snap">${h('snap')}</button>`, () => pose(gesture));
-  press('#snap', async () => { const image = photo(self); self.pause(); try { me = await api('selfie', { image }); } catch (e) { self.play(); throw e; } stopCamera(); route(); }); // the picture stands still: that is the one being sent
+const pause = ms => new Promise(ok => setTimeout(ok, ms));
+let round = 0; // which run of the moves is the latest one
+function pose(gesture, picture, agree, told = '') { // picture: a new profile picture that goes along with this selfie. agree: what was agreed to, for asking again. told: why it is asked again
+  const moves = gesture.split(','), three = moves.length > 1, mine = ++round, here = () => mine === round && body.dataset.screen === 'pose';
+  endCall(); say({ t: 'stop' }); // nobody is matched with someone who is busy with a photo
+  show('pose', `<h1>${h(three ? 'moves_h' : 'g_' + gesture)}</h1><div class="lens"></div>`, `${three ? `<ol class="moves" aria-hidden="true">${moves.map(() => '<li></li>').join('')}</ol><p id="how">${h('moves_p')}</p>` : ''}${oops}<button class="btn" id="snap">${h(three ? 'moves_go' : 'snap')}</button>${picture ? `<button class="link" id="back">${h('back')}</button>` : ''}`, () => pose(gesture, picture, agree, told));
+  if (told) fail({ message: told });
+  press('#back', () => { round++; stopCamera(); route(); });
+  press('#snap', async () => {
+    const image = three ? await follow(moves, here) : photo(self); if (!image) return; self.pause(); // the picture stands still: that is the one being sent
+    try { const m = picture ? await api('face', { image: picture, selfie: image }) : await api('selfie', { image }); if (!me) return; me = m; }
+    catch (e) { if (body.dataset.screen !== 'pose') return call ? undefined : toast(e.message); self.play(); if (three && here()) return pose((await api('challenge', agree)).gesture, picture, agree, e.message); throw e; }
+    if (body.dataset.screen !== 'pose') { if (picture) sent(picture); if (!call) drawNav(); return; } // left meanwhile, perhaps for a call
+    if (!picture) checked = me.status === 'verified'; stopCamera(); if (picture) sent(picture); route();
+  });
+}
+// One move after the other. Each has a short moment, and then the photo is taken by itself.
+async function follow(moves, here) {
+  const title = $('h1', view), dots = $$('.moves li', view), shots = []; $('#how').hidden = true; title.setAttribute('aria-live', 'assertive');
+  for (const [i, m] of moves.entries()) {
+    title.textContent = t('g_' + m); dots[i].className = 'now'; await pause(i ? 3000 : 2400); if (!here()) return null;
+    shots.push(still(self)); dots[i].className = 'done'; stage.snap();
+  }
+  title.textContent = t('checking'); return strip(shots);
 }
 function closed() { // the number helps the team to find the account, also when it has no email
   const number = `<p class="fine">${h('acct_ref')} <bdi>${esc(me.ref)}</bdi></p>`;
@@ -155,7 +189,7 @@ function closed() { // the number helps the team to find the account, also when 
 /* ---------- a few questions while the photo is checked, one at a time ---------- */
 let likesAsked = false;
 function questions() {
-  const next = !me.name ? askName : !me.gender ? askSex : !me.langs.length ? askLangs : !me.interests.length && !likesAsked && !me.vip && me.status === 'pending' ? askLikes : me.status === 'pending' ? waiting : lobby;
+  const next = !me.name ? askName : !me.gender ? askSex : !me.langs.length ? askLangs : !me.interests.length && !likesAsked && !me.vip && (me.status === 'pending' || checked) ? askLikes : me.status === 'pending' ? !pictureAsked && !me.face.at && !me.face.wait ? askPicture : waiting : lobby;
   stage.setYou(me); next(); watch();
 }
 const over = () => (me.status === 'pending' ? `<p class="over">${h('mean')}</p>` : '');
@@ -166,7 +200,7 @@ function askName(typed = '') {
   onForm(f => save({ name: f.get('name') }));
 }
 function askSex() {
-  show('sex', `${over()}${seat}<h1>${h('sex_h')}</h1>`, `<div class="sexes">${cfg.genders.map(g => `<button data-g="${g}">${h('sex_' + g)}</button>`).join('')}</div><p class="fine">${h('sex_p')}</p>`, askSex);
+  show('sex', `${over()}${seat}<h1>${h('sex_h')}</h1>`, `<div class="sexes">${cfg.genders.map(g => `<button data-g="${g}">${h('sex_' + g)}</button>`).join('')}</div><p class="fine">${h('sex_p')}${me.status === 'needs_selfie' ? ' ' + h('sex_ai') : ''}</p>`, askSex);
   $$('[data-g]').forEach(b => b.onclick = () => busy(b, () => save({ gender: b.dataset.g })));
 }
 // Large words, each with its own ring. The order counts: the first language gives Orkali its colour.
@@ -190,6 +224,10 @@ function askLangs(langs = []) {
 function askLikes(interests = []) {
   show('likes', `${over()}<h1>${h('like')}</h1>${seat}`, `${words('interests', cfg.interests, interests)}${oops}<button class="btn">${h('continue')}</button>`, () => askLikes(interests), 'form');
   wireWords(view, 'interests', interests, how => stage.setYou({ ...me, interests }, how)); onForm(() => { likesAsked = true; return save({ interests }); });
+}
+function askPicture() {
+  show('picture', `${over()}${seat}<h1>${h('pic_h')}</h1><p>${h('pic_p')}</p>`, `${chooser('pic_choose')}<button class="link" id="later">${h('pic_later')}</button>`, askPicture);
+  wireChooser(view); press('#later', () => { pictureAsked = true; route(); });
 }
 function waiting() {
   show('pending', `${seat}<h1>${h('pend_h')}</h1><p>${h('pend_p')}</p>`, cfg.demo ? `<p class="demo">${h('pend_demo')}</p>` : me.gift ? `<p><b>${h('in_gems', { welcome: cfg.welcome })}</b></p>` : '', questions);
@@ -215,22 +253,26 @@ function lobby(title, text) {
   show('lobby', `<h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ''}${seat}${soon ? `<p>${esc(soon)}</p>` : ''}`,
     `<fieldset class="who"><legend class="sr">${h('who')}</legend>${[['f', 'who_f'], ['', 'any_who'], ['m', 'who_m']].map(([v, k]) => `<label><input type="radio" name="gender" value="${v}" ${filter.gender === v ? 'checked' : ''}><span>${h(k)}</span></label>`).join('')}</fieldset><p class="fine">${h('who_note')}</p>
     <div class="dial" id="lang"><div class="wheel"></div></div><div class="dial" id="interest"><div class="wheel"></div></div>
-    <button class="btn start" id="start">${h('hero_cta')}</button><p class="cost" id="cost" aria-live="polite"></p>
-    <div class="links">${cfg.demo && !camera() ? `<button class="link" id="fake">${h('test_pic')}</button>` : ''}<button class="link" id="recent">${h('recent')}</button></div>`, () => lobby());
+    <div class="go"><button class="btn start" id="start">${h('hero_cta')}</button><button class="nocam" id="nocam" aria-label="${h('voice_l')}" title="${h('voice_l')}">${ICON.voice}<span>${h('voice')}</span></button></div><p class="cost" id="cost" aria-live="polite"></p>
+    <div class="links">${cfg.demo && !camera() ? `<button class="link" id="fake">${h('test_pic')}</button>` : ''}<button class="link" id="recent">${h('recent')}<b class="badge" hidden></b></button></div>`, () => lobby()); badge();
   const tell = () => { const n = told = price(), any = filter.gender || filter.lang || filter.interest; $('#cost').textContent = [any ? (me.vip ? t('cost_vip') : many('cost_n', n)) : t('cost_free'), me.left === null ? '' : t('left', { n: me.left })].filter(Boolean).join('\n'); };
   $$('[name=gender]').forEach(r => r.onchange = () => { filter.gender = r.value; tell(); });
   const turn = (k, list, any, name) => stage.dial('#' + k, [{ id: '', text: t(any) }, ...list.map(id => ({ id, text: TONE[id] ? id === 'Derja' ? t('land_derja') : id : t('i_' + id), lang: SPOKEN[id] }))], filter[k], t(name), v => { filter[k] = v; tell(); });
   turn('lang', cfg.langs, 'any_lang', 'language'); turn('interest', cfg.interests, 'any_int', 'interest');
   tell();
-  const go = async test => { if (price() > me.gems) return shopSheet(price()); await startCamera({ test, name: me.name }); find(); };
-  press('#start', () => go(isPretend())); press('#fake', () => go(true)); press('#recent', recentSheet);
+  const go = async (test, voice = false) => {
+    if (price() > me.gems) return shopSheet(price());
+    if (voice && !me.face.at && !me.face.wait && saved.nopic !== '1') return pictureSheet(() => { saved.nopic = '1'; return go(test, true); }); // asked once: what will people see?
+    off.video = voice; await startCamera({ test, name: me.name, video: !voice }); find();
+  };
+  press('#start', () => go(isPretend())); press('#nocam', () => go(isPretend(), true)); press('#fake', () => go(true)); press('#recent', recentSheet);
 }
 const online = () => connect({ heard, dropped: () => { if (me?.status === 'verified') lobby(t('off_h'), t('off_p')); } });
 const ALONE = 12000; // a little longer than the server holds out for a common language
 let search = 0, asked = false; // the search that counts is the last one; asked: the server has not answered it yet
 async function find() {
   if (me.vip && me.vip <= Date.now()) { me = await api('me').catch(() => me); if (!me.vip && price()) return lobby(); } // VIP ended meanwhile: the price is shown first
-  if (!camera()) return lobby(undefined, t('e_cam'));
+  if (!camera()) return lobby(undefined, t(off.video ? 'e_mic' : 'e_cam'));
   if (history.state?.orka !== 1) history.pushState({ orka: 1 }, ''); // the phone's back button must find something to close
   endCall(); const turn = ++search, choosy = (filter.gender || filter.lang || filter.interest) && me.left !== 0; // a choice nobody fits would wait for ever: after a while there is a way out
   show('search', `<h1>${h('look_h')}</h1>${seat}<p id="none" role="status">${h('look_p')}</p>`, `${choosy ? `<button class="btn" id="all" hidden>${h('look_all')}</button>` : ''}<button class="btn line" id="stop">${h('look_stop')}</button>`, find);
@@ -245,19 +287,33 @@ function stop() { say({ t: 'stop' }); lobby(); }
 
 /* ---------- calls ---------- */
 function endCall(cut) {
-  if (call) { call.close(); call = null; stage.sound.quiet(false); stage.leave(cut); obey(); } // between calls you see what the next person would see
-  remote.srcObject = null; body.classList.remove('live');
+  if (call) { call.close(); call = null; listen(); stage.sound.quiet(false); stage.leave(cut); obey(); } // between calls you see what the next person would see
+  remote.srcObject = theirs = null; body.classList.remove('live');
 }
 const off = { audio: false, video: false }; // what someone switched off stays off, also in the next call and with a new camera
-function obey() { camera()?.getTracks().forEach(t => { t.enabled = !off[t.kind]; }); mine.classList.toggle('dark', off.video); }
+function obey() { camera()?.getAudioTracks().forEach(t => { t.enabled = !off.audio; }); stage.look(); }
+// The camera goes on or off while the voice goes on. Off means that the browser lets go of it, and its light goes out.
+async function turnCamera() {
+  const on = off.video; off.video = !on; if (!on) tellCamera();
+  try { const s = await startCamera({ name: me.name, video: on }); self.srcObject = s; call?.swap(s); } catch (e) { off.video = true; toast(e.message); }
+  obey(); if (on) tellCamera(); $('#cam')?.setAttribute('aria-pressed', off.video); listen();
+}
+const tellCamera = () => call && say({ t: 'signal', room: call.room, data: { cam: !off.video } });
+// While a camera is off, the discs around that picture grow with the voice.
+let ears = 0;
+function listen() {
+  clearInterval(ears); stage.voice(0, 0); const c = call; if (!c || !(off.video || them.classList.contains('dark'))) return;
+  ears = setInterval(async () => { const [a, b] = await c.levels(); if (call === c) stage.voice(them.classList.contains('dark') ? a : 0, off.video ? b : 0); }, 110);
+}
 async function heard(m) {
-  if (m.me) { me = m.me; if (!call) drawNav(); }
+  if (m.me) fresh(m.me);
+  if (m.t === 'message') return sheet.open && sheet.dataset.sheet === 'talk' ? talking() : call ? undefined : toast(t('msg_new', { name: m.name }));
   if (m.t === 'waiting') asked = false;
   if (m.t === 'matched' && asked) return; // it belongs to the search before this one, which the server has ended by now
   if (m.t === 'matched') return ['search', 'call'].includes(body.dataset.screen) ? begin(m) : say({ t: 'stop' }); // it crossed a Stop on the way
   if (m.t === 'signal') { if (call?.room === m.room) { if (m.data?.cam !== undefined) theirCamera(m.data.cam); else call.signal(m.data); } return; }
   if (m.t === 'left') return call && after(t(m.failed ? 'fail_h' : 'gone_h'), m.back ? many('gems_back', m.back) : t(m.failed ? 'fail_p' : 'gone_p'), last);
-  if (m.t === 'ended') { endCall(true); return after(m.why === 'reported' ? t('rep_h') : t('block_h'), t('never'), m.why === 'blocked' ? last : undefined); }
+  if (m.t === 'ended') { endCall(true); return after(m.why === 'reported' ? t('rep_h') : t('block_h'), t('never'), m.why === 'blocked' ? { ...last, gone: true } : undefined); }
   if (m.t === 'noted') return toast(t(m.why === 'reported' ? 'noted_rep' : 'noted_block'));
   if (m.t === 'limit') { lobby(t('lim_h'), t('lim_p')); return shopSheet(); }
   if (m.t === 'gems') { lobby(); return shopSheet(m.need); }
@@ -272,21 +328,22 @@ let last = null; // the person just met, so they can still be reported from the 
 function after(title, text, person) {
   endCall();
   show('after', `${seat}<h1>${esc(title)}</h1><p>${esc(text)}</p>`, `<button class="btn" id="next">${h('next')}</button><button class="btn line" id="stop">${h('stop_now')}</button>
-    ${person ? `<button class="link" id="report">${h('report_them', { name: person.name })}</button>` : ''}`, () => after(title, text, person));
-  press('#next', find); press('#stop', () => lobby()); press('#report', () => reportSheet(person.room));
+    ${person ? `<div class="links">${person.gone ? '' : `<button class="link" id="write">${h('msg')}</button>`}<button class="link" id="report">${h('report_them', { name: person.name })}</button></div>` : ''}`, () => after(title, text, person));
+  press('#next', find); press('#stop', () => lobby()); press('#report', () => reportSheet(person.room)); press('#write', () => talkSheet(person.room));
 }
 const veiled = () => saved.veil !== 'off';
 function begin(m) {
   endCall(); if (sheet.open) sheet.close(); last = { room: m.room, name: m.name };
   const both = [...m.shared.langs, ...m.shared.interests].map(label).join(E.rtl() ? '، ' : ', '), room = m.room, cam = camera();
-  if (!cam) return stop();
+  if (!cam || (off.video && showing())) return stop(); // a camera that is said to be off is never sent
   call = startCall({
     room, caller: m.caller, ice: m.ice, relay: m.relay, stream: cam,
-    onVideo: s => { remote.srcObject = s; },
-    onLive: () => { const s = $('#state'); if (s) s.textContent = t('live'); body.classList.add('live'); stage.sound.quiet(true); }, // from here on they hear each other, and nothing else
-    onLost: () => { say({ t: 'stop', failed: true }); after(t('fail_h'), t('fail_p')); },
+    onVideo: s => { theirs = s; hear(); },
+    onLive: () => { listen(); const s = $('#state'); if (s) s.textContent = t('live'); body.classList.add('live'); stage.sound.quiet(true); }, // from here on they hear each other, and nothing else
+    onLost: () => { say({ t: 'stop', failed: true }); after(t('fail_h'), t('fail_p'), last); },
   });
   body.classList.remove('live'); them.classList.toggle('veiled', veiled()); them.classList.remove('dark');
+  if (m.face) api('face?room=' + encodeURIComponent(room)).then(r => { if (call?.room === room && r.image) stage.theirFace(r.image); }).catch(() => {});
   const tool = (id, text, name, isOff) => `<button class="tool" id="${id}" ${name ? `aria-pressed="${isOff}" aria-label="${h(name)}"` : ''}><i>${ICON[id]}</i><span>${h(text)}</span></button>`;
   show('call', `<div class="person"><i class="their"></i><div><div class="name"><h1 data-fit="${fit(m.name)}"><bdi>${esc(m.name)}</bdi></h1><p id="state" role="status">${h('connecting')}</p></div>${both ? `<p class="both">${h('both')} <b>${both}</b></p>` : ''}</div></div>
     <div class="hole"><div class="lens"></div><p class="their-off" id="their" role="status" data-tone="${TONE[m.call.lang] ?? 'derja'}" hidden>${withName('their_cam', m.name)}</p>${veiled() ? `<button class="reveal" id="reveal"><span><b>${withName('reveal', m.name)}</b><small>${h('reveal_p')}</small></span></button>` : ''}<div class="seat"></div></div>`,
@@ -295,12 +352,13 @@ function begin(m) {
   $('#skip').title = t('keys');
   $('#skip').onclick = find; $('#end').onclick = stop; $('#block').onclick = () => say({ t: 'block', room }); $('#report').onclick = () => reportSheet(room);
   if ($('#reveal')) $('#reveal').onclick = e => { them.classList.remove('veiled'); e.currentTarget.remove(); $('#skip').focus({ preventScroll: true }); stage.ripple(); };
-  const showing = () => say({ t: 'signal', room, data: { cam: !off.video } });
-  const flip = (b, kind, then) => { b.onclick = () => { off[kind] = !off[kind]; obey(); b.setAttribute('aria-pressed', off[kind]); then?.(); }; };
   if (!cam.getAudioTracks().length) $('#mute').hidden = true;
-  flip($('#mute'), 'audio'); flip($('#cam'), 'video', showing); obey(); if (off.video) showing();
+  $('#mute').onclick = e => { off.audio = !off.audio; obey(); e.currentTarget.setAttribute('aria-pressed', off.audio); }; $('#cam').onclick = e => { const b = e.currentTarget; busy(b, turnCamera); };
+  obey(); if (off.video) tellCamera();
 }
-function theirCamera(on) { them.classList.toggle('dark', on !== true); const p = $('#their'); if (p) p.hidden = on === true; }
+let theirs = null; // what arrives from the other person. With their camera off only the voice is played, so that it never waits for a picture
+function hear() { const dark = them.classList.contains('dark'), s = theirs && dark ? new MediaStream(theirs.getAudioTracks()) : theirs; if (remote.srcObject !== s) remote.srcObject = s; }
+function theirCamera(on) { them.classList.toggle('dark', on !== true); hear(); listen(); const p = $('#their'); if (p) p.hidden = on === true; }
 addEventListener('keydown', e => {
   if (sheet.open || !['call', 'search', 'after'].includes(body.dataset.screen) || e.target.matches?.('input,select')) return;
   if (e.key === 'Escape') { e.preventDefault(); stop(); }
@@ -310,12 +368,12 @@ addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', wake); onCameraLost(wake);
 async function wake() {
   if (document.hidden || !call || camera()) return;
-  try { const s = await startCamera({ name: me.name }); obey(); self.srcObject = s; call?.swap(s); } catch (e) { if (call) lobby(undefined, e.message); }
+  try { const s = await startCamera({ name: me.name, video: !off.video }); obey(); self.srcObject = s; call?.swap(s); } catch (e) { if (call) lobby(undefined, e.message); }
 }
 // The phone's back button closes what is open, or ends the call, before it leaves Orkali.
 history.scrollRestoration = 'manual';
 addEventListener('popstate', () => {
-  if (sheet.open) sheet.close(); else if (['call', 'search', 'after'].includes(body.dataset.screen)) stop(); else return;
+  if (sheet.open) sheet.close(); else if (['call', 'search', 'after'].includes(body.dataset.screen)) stop(); else if (body.dataset.screen === 'pose' && $('#back', view)) $('#back', view).click(); else return;
   history.pushState({ orka: 1 }, '');
 });
 
@@ -326,18 +384,52 @@ async function reportSheet(room) {
 }
 async function recentSheet() {
   const { calls } = await api('recent'); if (call) return;
-  open('recent', `<h2>${h('recent')}</h2><p>${calls.length ? h('recent_p', { days: cfg.recentDays }) : h('recent_none')}</p><ul class="list">${calls.map(c => `<li><span><b><bdi>${esc(c.name ?? t('a_deleted'))}</bdi></b> ${when(c.at)}</span><button class="tool" data-rep="${esc(c.room)}">${h('report')}</button><button class="tool" data-blo="${esc(c.room)}">${h('block')}</button></li>`).join('')}</ul>`);
+  open('recent', `<h2>${h('recent')}</h2><p>${calls.length ? h('recent_p', { days: cfg.recentDays }) : h('recent_none')}</p><ul class="list">${calls.map(c => `<li><span><b><bdi>${esc(c.name ?? t('a_deleted'))}</bdi></b> ${when(c.at)}</span>${c.name ? `<button class="tool main" data-msg="${esc(c.room)}">${h('msg')}${c.news ? `<b class="badge">${c.news}</b>` : ''}</button>` : ''}<button class="tool" data-rep="${esc(c.room)}">${h('report')}</button><button class="tool" data-blo="${esc(c.room)}">${h('block')}</button></li>`).join('')}</ul>`);
+  $$('[data-msg]', sheet).forEach(b => b.onclick = () => busy(b, () => talkSheet(b.dataset.msg), sheet));
   $$('[data-rep]', sheet).forEach(b => b.onclick = () => reportSheet(b.dataset.rep));
   $$('[data-blo]', sheet).forEach(b => b.onclick = () => busy(b, async () => { await online(); say({ t: 'block', room: b.dataset.blo }); b.closest('li').remove(); }, sheet));
 }
+/* ---------- messages: one a day is free, more cost gems or come with VIP ---------- */
+const badge = () => { const b = $('#recent .badge', view); if (b) { b.hidden = !me?.news; b.textContent = me?.news ?? ''; } };
+let talk = null, draft = null, listenAgain; // whom the open sheet is about, and the message on its way
+async function talkSheet(room) {
+  const { me: m, ...v } = await api('talk', { room }); if (!me) return; fresh(m); if (call) return; talk = { room, v };
+  open('talk', `<h2><bdi>${esc(v.name ?? t('a_deleted'))}</bdi></h2><div class="talk" id="talk" role="log" tabindex="0"></div>
+    <form novalidate><label class="sr" for="msg">${h('msg_ph')}</label><textarea id="msg" rows="2" maxlength="300" dir="auto" placeholder="${h('msg_ph')}"></textarea>${oops}<button class="btn" id="send"></button></form><p class="fine" id="msg-cost"></p>`);
+  $('#msg').oninput = () => { draft = null; }; // written again, so it is another message, even with the same words
+  onForm(async () => {
+    const typed = $('#msg').value, text = typed.trim(); if (!text) throw problem('msg');
+    if (draft?.text !== text || draft.room !== room) draft = { room, text, ref: crypto.randomUUID() }; // the same number when it is tried again, so that it is never sent or paid twice
+    try {
+      const { me: m, ...v } = await api('message', { room, text, pay: talk.v.cost, ref: draft.ref }); draft = null; if (!me) return; fresh(m); const box = $('#msg'); if (talk?.room !== room || !box) return;
+      talk.v = v; if (box.value.startsWith(typed)) box.value = box.value.slice(typed.length).trimStart(); bubbles(); // what was typed meanwhile stays
+    }
+    catch (e) { if (e.code === 'gems') return shopSheet(talk.v.cost, 'msg_need'); if (['price', 'msg_no', 'msg_wait'].includes(e.code)) await talking(); throw e; }
+  }, sheet); bubbles();
+}
+function bubbles() {
+  const { list, cost, vip, open: can, wait, days } = talk.v, box = $('#talk'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 40, key = m => `${m.at}${m.mine}`, keys = list.map(key);
+  for (const p of [...box.children]) if (!keys.includes(p.dataset.at)) p.remove(); const there = [...box.children].map(p => p.dataset.at); // only new ones are added, so nothing is read out twice and nobody loses their place
+  box.insertAdjacentHTML('beforeend', list.filter(m => !there.includes(key(m))).map(m => `<p class="${m.mine ? 'mine' : 'theirs'}" data-at="${key(m)}"><span class="sr">${esc(m.mine ? t('msg_you') : talk.v.name ?? '')}: </span><span dir="auto">${esc(m.text)}</span><time>${when(m.at)}</time></p>`).join('') || (list.length ? '' : `<p class="none">${h('msg_none')}</p>`)); if (low || list.at(-1)?.mine) box.scrollTop = box.scrollHeight;
+  $('form', sheet).hidden = !can || wait; $('#send').textContent = cost ? t('msg_pay', { g: t('gems_n', { n: cost }) }) : t('msg_send');
+  $('#msg-cost').textContent = !can ? t('e_msg_no') : wait ? t('e_msg_wait') : [t(vip ? 'msg_vip' : cost ? 'msg_cost' : 'msg_free'), t('msg_days', { days })].join(' ');
+}
+async function talking() { // looks for an answer without touching what someone is writing
+  const now = talk, { me: m, ...v } = await api('talk', { room: now.room }).catch(() => ({})); if (!m || !me) return; fresh(m); if (talk !== now || !sheet.open || sheet.dataset.sheet !== 'talk') return;
+  const news = JSON.stringify(v) !== JSON.stringify(now.v); now.v = v; if (news) bubbles();
+}
+setInterval(async () => { // the line to the server is only open around a call, so the first screen asks now and then
+  if (document.hidden || !me || call) return; if (sheet.open && sheet.dataset.sheet === 'talk') return talking();
+  if (body.dataset.screen === 'lobby' && ++listenAgain % 6 === 0) { const m = await api('me').catch(() => null); if (m && me && !call && m.status === 'verified') { const more = m.news > me.news; fresh(m); if (more && !sheet.open) toast(t('msg_some')); } }
+}, 8000); listenAgain = 0;
 const when = at => esc(new Date(at).toLocaleString(LOCALE[lang], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
 
 /* ---------- shop ---------- */
 const sizes = () => { const p = Object.entries(cfg.products); return [p.filter(([, x]) => x.vip), p.filter(([, x]) => x.gems)]; };
-function shopSheet(need = 0) {
+function shopSheet(need = 0, why) { // why: what the gems are needed for, when it is not a filter
   const [vip, gems] = sizes(), chosen = need ? gems.find(([, p]) => p.gems + me.gems >= need)?.[0] ?? gems.at(-1)[0] : vip[1][0];
   const one = ([id, p], n, unit) => `<label class="ware"><input type="radio" name="product" value="${id}" ${id === chosen ? 'checked' : ''}><span><b>${n}</b><small>${unit}</small><i class="price">${dinars(p.price)}</i></span></label>`;
-  open('shop', `<h2>${h('shop_h')}</h2>${need ? `<p class="note">${esc(many('gems_need', need, { need, n: me.gems }))}</p>` : ''}<form>
+  open('shop', `<h2>${h('shop_h')}</h2>${need ? `<p class="note">${esc(why ? t(why, { need, n: me.gems }) : many('gems_need', need, { need, n: me.gems }))}</p>` : ''}<form>
     <fieldset class="shelf"><legend>${h('vip_h')}</legend><p>${me.vip ? h('vip_until', { date: date(me.vip) }) : h('vip_p')}</p><div class="set">${vip.map(x => one(x, x[1].vip, esc(many('days', x[1].vip, { n: '' }).trim()))).join('')}</div></fieldset>
     <fieldset class="shelf"><legend>${h('gems_h')}</legend><p>${h('gems_n', { n: me.gems })}. ${h('gems_keep')}</p><div class="set">${gems.map(x => one(x, x[1].gems, `<i class="gem"></i><span class="sr">${h('gems_h')}</span>`)).join('')}</div></fieldset>
     <p class="more" id="more" aria-live="polite"></p>
@@ -378,14 +470,14 @@ async function bought(id) {
 /* ---------- account ---------- */
 async function accountSheet() {
   const verified = me.status === 'verified'; let wrong = ''; const { orders, gems } = await api('orders').catch(e => { wrong = e.message; return { orders: [], gems: [] }; }); if (!me || call) return;
-  open('account', `<div class="me"><span id="glyph"></span><div><h2><span class="sr">${h('account')}: </span>${esc(me.name || t('acct_h'))}</h2>${me.email ? `<p><bdi>${esc(me.email)}</bdi></p>` : ''}${me.vip ? `<p><b>${h('vip_until', { date: date(me.vip) })}</b></p>` : ''}</div></div>
+  open('account', `<div class="me">${['pending', 'verified'].includes(me.status) || me.face.at || me.face.wait ? `<button id="glyph" aria-label="${h(me.face.at || me.face.wait ? 'pic_change' : 'pic_add')}"></button>` : '<span id="glyph"></span>'}<div><h2><span class="sr">${h('account')}: </span>${esc(me.name || t('acct_h'))}</h2>${me.email ? `<p><bdi>${esc(me.email)}</bdi></p>` : ''}${me.vip ? `<p><b>${h('vip_until', { date: date(me.vip) })}</b></p>` : ''}</div></div>
     ${verified && me.done ? `<section class="part" id="speaks"><h3>${h('speak')}</h3><p class="fine">${h('app_first')}</p>${words('langs', cfg.langs, me.langs)}${oops}</section><section class="part"><h3>${h('like')}</h3>${words('interests', cfg.interests, me.interests)}</section>` : ''}
     <div class="part"><div class="switch"><span>${h('language')}</span>${menu()}</div><label class="switch"><span>${h('app_sound')}</span><input type="checkbox" role="switch" id="hear" ${stage.sound.on ? 'checked' : ''}></label>
     ${verified ? `<label class="switch"><span>${h('blur_set')}</span><input type="checkbox" role="switch" id="veil" ${veiled() ? 'checked' : ''}></label>` : ''}</div>
     ${wrong ? `<p class="err" role="alert">${esc(wrong)}</p>` : verified || orders.length || gems.length ? `<details><summary>${h('bought')}</summary><ul class="list">${orders.map(o => `<li><span><b>${h('pr_' + o.product)}</b> ${when(o.at)}</span><span>${o.status === 'refunded' ? h('refunded') : dinars(o.price)}</span></li>`).join('') || `<li>${h('bought_none')}</li>`}</ul></details>
     <details><summary>${h('gems_moves')}</summary><ul class="list">${gems.map(g => `<li><span><b>${h('mv_' + g.why)}</b> ${when(g.at)}</span><span dir="ltr">${g.delta > 0 ? '+' : '−'}${Math.abs(g.delta)}</span></li>`).join('')}</ul></details>` : ''}
     <button class="btn line" id="out">${h('out')}</button><button class="link" id="del">${h('del')}</button>${oops}`);
-  const draft = { ...me, langs: [...me.langs], interests: [...me.interests] }, sign = () => $('#glyph').replaceChildren(E.glyph(asCall(draft))); sign();
+  const draft = { ...me, langs: [...me.langs], interests: [...me.interests] }, sign = () => $('#glyph').replaceChildren(myPicture(draft)); sign(); $('button#glyph')?.addEventListener('click', () => pictureSheet());
   let queue = Promise.resolve(); // one request after the other, so that the last choice is the one that stays
   const change = how => { stage.setYou(draft, how); sign(); const v = { langs: [...draft.langs], interests: [...draft.interests] }; queue = queue.then(async () => { me = await api('profile', v); drawNav(); toast(t('app_saved')); }).catch(e => fail(e, sheet)); };
   wireWords(sheet, 'langs', draft.langs, change, () => fail(problem('lang'), $('#speaks'))); wireWords(sheet, 'interests', draft.interests, change);
@@ -398,6 +490,49 @@ async function accountSheet() {
     open('delete', `<h2>${h('del_h')}</h2><p>${h('del_p')}</p>${me.gems || vip ? `<div class="order"><span>${h('del_lose')}</span>${me.gems ? `<b>${h('gems_n', { n: me.gems })}</b>` : ''}${vip}</div>` : ''}<button class="btn line" id="yes">${h('del_yes')}</button><button class="btn" id="no">${h('del_no')}</button>`);
     $('#no', sheet).onclick = accountSheet; press('#yes', async () => { await api('delete', {}); bye(); }, sheet);
   };
+}
+
+/* ---------- your picture, for when the camera is off ---------- */
+let mypic = null, picAge = ''; // the picture itself, and which one it is
+async function myFace() {
+  const now = me && (me.face.at || me.face.wait) ? `${me.ref} ${me.face.at} ${me.face.wait}` : ''; if (now === picAge) return stage.setFace(mypic);
+  picAge = now; if (!now) mypic = null; else { const r = await api('face').catch(() => null); if (picAge !== now) return; if (!r) picAge = 'again'; else mypic = r.image; }
+  stage.setFace(mypic); if (!call) drawNav();
+}
+const sent = picture => { mypic = picture; picAge = `${me.ref} ${me.face.at} ${me.face.wait}`; stage.setFace(mypic); toast(t(me.face.wait ? 'pic_sent' : 'pic_ok')); };
+const chooser = key => `<label class="btn file">${h(key)}<input type="file" id="file" accept="image/jpeg,image/png,image/webp"></label>`; // without HEIC in the list an iPhone turns its photos into JPEG by itself
+const wireChooser = root => { const file = $('#file', root); if (file) file.onchange = async () => {
+  const f = file.files[0], gone = () => call || !file.isConnected || (root === sheet && !sheet.open); file.value = ''; if (!f || gone()) return; clear(root); // a call may have started while the phone showed its photos
+  try { const img = await load(f); if (!gone()) cutSheet(img); } catch (x) { if (!gone()) fail(x, root); }
+}; };
+function pictureSheet(without) { // without: goes on when someone does not want a picture
+  const { at, wait, no } = me.face, may = ['pending', 'verified'].includes(me.status) || (cfg.faces && me.status === 'needs_selfie'); open('picture', `<span class="big-pic" id="pic"></span><h2>${h('pic_h')}</h2><p>${h('pic_p')}</p>${wait ? `<p class="note">${h('pic_wait')}</p>` : no ? `<p class="note">${h('pic_no')}</p>` : ''}
+    ${oops}${may ? chooser(at || wait ? 'pic_change' : 'pic_choose') : ''}${without ? `<button class="btn line" id="without">${h('pic_without')}</button>` : ''}${at || wait ? `<button class="link" id="gone">${h('pic_remove')}</button>` : ''}`);
+  $('#pic').append(myPicture()); wireChooser(sheet);
+  press('#without', async () => { sheet.close(); try { await without(); } catch (e) { if (body.dataset.screen === 'lobby') fail(e); else throw e; } }, sheet);
+  press('#gone', async () => { me = await api('face', { remove: true }); myFace(); drawNav(); sheet.close(); toast(t('app_saved')); }, sheet);
+}
+function cutSheet(img) {
+  open('cut', `<h2>${h('pic_cut')}</h2><canvas id="cut" tabindex="0" role="img" aria-label="${h('pic_cut')}"></canvas><label class="zoom"><span class="sr">${h('pic_zoom')}</span><input type="range" id="zoom"></label><p class="fine">${h('pic_rule')}</p>${oops}<button class="btn" id="use">${h('pic_use')}</button>`);
+  const take = cutter($('#cut'), $('#zoom'), img);
+  press('#use', async () => {
+    const image = take(); if (me.status === 'verified') return liveSheet(image); // that selfie of the 18+ check is erased, so it takes a new one
+    me = await api('face', { image }); pictureAsked = true; sheet.close(); sent(image); route();
+  }, sheet);
+}
+function liveSheet(image, person = false) {
+  open('live', `<h2>${h('pic_self_h')}</h2><p>${h('pic_self_p')}</p>${consent('ok-pic', person)}${oops}<button class="btn" id="go">${h('cam_on')}</button>${choice(person)}`);
+  press('#who', () => liveSheet(image, !person), sheet);
+  press('#go', async b => {
+    if (!$('#ok-pic').checked) throw problem('agree');
+    const here = () => sheet.open && b.isConnected, agree = { photo: true, lang, person }; // here: this sheet was not closed or left for another one while the server or the browser took its time
+    if (body.dataset.screen !== 'lobby') stop(); // nobody is matched with someone who is busy with a photo, and the camera that comes on here never reaches a call
+    try {
+      const { gesture } = await api('challenge', agree); if (!here()) return;
+      stopCamera(); const s = await startCamera({ test: isPretend(), name: me.name, video: true }); if (here()) { sheet.close(); return pose(gesture, image, agree); }
+      if (camera() === s) { stopCamera(); obey(); }
+    } catch (e) { obey(); if (here()) throw e; }
+  }, sheet);
 }
 
 /* ---------- arriving ---------- */
@@ -413,7 +548,7 @@ async function arrive() {
   if (key === 'shop' && me?.status === 'verified' && me.done) { route(); return shopSheet(); }
   route();
 }
-onSignedOut(() => { me = null; route(); });
+onSignedOut(() => { if (sheet.open) sheet.close(); talk = draft = null; sheet.innerHTML = ''; me = null; route(); }); // nothing private stays on the screen
 for (let n = 0; ; n++) try { await use(lang); break; } catch { // without its words the page would stay empty
   if (n < 2) { await new Promise(r => setTimeout(r, 800)); continue; }
   view.innerHTML = '<div class="page"><div class="deck panel"><button class="btn">Orkali ↻</button></div></div>'; $('.btn').onclick = () => location.reload(); await new Promise(() => {});

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 process.env.TRUST_PROXY = '1'; process.env.PING_MS = '600';
 const { as, me, admin, login, toPending, verified, sock, pair, online, pause, AGREE, PHOTO, PROFILE } = await import('./support/helper.js');
-const { q } = await import('../lib/store.js'), { tidy } = await import('../lib/calls.js');
+const { q } = await import('../lib/store.js'), { tidy } = await import('../lib/met.js');
 
 async function comeBack(old, email = old.email) { // the same person joins again and is approved
   const u = await login(email); u.id = q('SELECT id FROM users WHERE email=?').get(email).id; if (u.me.status !== 'new') return u;

@@ -2,7 +2,7 @@
 
 Orkali is live video chat between two people, for adults in Tunisia. You press Start and meet someone. Meeting people is free. Choosing who you meet (women or men, a language, an interest) costs gems, and VIP includes every choice.
 
-Everybody passes an 18+ check before the first call: a birth date, then a selfie with a random gesture, which a person of your team looks at.
+Everybody passes an 18+ check before the first call: a birth date, then a selfie with a random gesture, which a person of your team looks at. With Amazon's face check, clear cases come in by themselves and your team sees only the rest.
 
 It is a website, at https://orkali.com. It speaks French, Arabic, Tunisian Derja and English.
 
@@ -29,7 +29,7 @@ This is **demo mode**: login codes are shown on the screen, payments are pretend
 
 1. Open http://localhost:4321/app in two windows, side by side. In demo mode each window or tab is its own person. Type the address in each one: a duplicated tab is the same person twice.
 2. In both: sign in, give a birth date over 18, tick the two boxes, choose "Use test picture" (or your camera) and send the photo. Then answer the short questions (name, languages and so on).
-3. Open the admin page in a third window, go to "18+ check" and approve both people.
+3. Open the admin page in a third window, go to "Checks" and approve both people.
 4. Back in the two windows, press "Start video chat" in each. They find each other, in about ten seconds if they share no language.
 
 You cannot try the demo from a phone: it only answers on this computer, and browsers only open the camera on `localhost` or on an https address.
@@ -40,7 +40,7 @@ Go to `/admin`. It asks for a key. The key is in the file `data/admin-key.txt`, 
 
 - **Overview.** What happens right now, then the numbers for 7 days, 30 days, 3 months or 12 months: revenue, new accounts, active people, calls, average call, buyers, waiting time for the check, reports. The arrows compare with the same number of days just before, once Orkali has counted for that long. With very many people a long period can be up to a minute old, so that the page never holds up the calls. Every chart can be read as a table, and "Download as a table" opens in Excel.
 - **Example numbers.** In demo mode only, a switch fills the page with made-up numbers, so you can see how it looks when Orkali is busy. It says so in a pink bar.
-- **18+ check.** The photo is next to the gesture that was asked for and the age the person gave. Compare them, then decide: approve, ask for a new photo, or close the account because the person looks under 18. Closing asks you once more, because it cannot be undone from the desk. If people reported this person before, the reasons stand in red under the name.
+- **Checks.** The photo is next to the gesture that was asked for and the age the person gave. Compare them, then decide: approve, ask for a new photo, or close the account because the person looks under 18. Closing asks you once more, because it cannot be undone from the desk. If people reported this person before, the reasons stand in red under the name.
 - **Keyboard.** Keys 1, 2 and 3 are the three decisions, in the same order. You can switch them off under the buttons.
 - **People.** Search by name, by email, or by the short account number that people see on their own page. Open someone to see their purchases, their gems and how often they were reported. You can pause the account, allow a new check, open it again, and give gems (up to 1000 at a time) or VIP days (up to 90). An account that was paused because the person may be under 18 can only come back through a new check. The page never shows whom someone met or who reported them.
 - **Reports.** The latest reports and the paused accounts. One "looks under 18" report, or reports from three different people, pause an account. You do not have to wait for three: when a report is serious, press "Pause this account" next to it.
@@ -128,8 +128,10 @@ A line with nothing after the `=` counts as no line. This file will hold your se
 | `DATA_DIR` | Where the database file is kept | `data` |
 | `ADMIN_KEY` | Your own key for the admin page. At least 20 random characters: with a shorter one Orkali does not start outside demo mode. | the key in `data/admin-key.txt` |
 | `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Cloudflare's TURN server, see "Putting it online" | none |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Amazon's face check, see "Amazon's face check" | none, and `eu-west-1` (Ireland) |
+| `FACE_CHECKS_A_DAY` | How many checks Amazon may do each day. After that your team looks. | 300 |
 | `ICE_SERVERS`, `FORCE_RELAY` | Another TURN server, and whether every call has to go through it | none |
-| `TERMS_VERSION` | Date of the rules, privacy and purchase texts | `2026-12-27` |
+| `TERMS_VERSION` | Date of the rules, privacy and purchase texts | `2026-12-28` |
 | `TEXTS_CHECKED` | `1` once a lawyer has read these three texts. Until then they carry a "draft" note. | off |
 | `HOSTED_BY`, `INPDP_NUMBER` | Shown on the privacy page: who runs your server and in which country, and the number of your data declaration | "missing" |
 | `WELCOME_GEMS` | Gems given once, after the 18+ check | 30 |
@@ -205,7 +207,7 @@ Both are free. Render runs Orkali, and Supabase keeps the accounts, gems, orders
 **Then Orkali (render.com)**
 
 4. Press **New**, then **Blueprint**, and choose the GitHub repository. The file `render.yaml` holds the other settings.
-5. Render asks for `DATABASE_URL`, `BREVO_API_KEY`, `MAIL_FROM`, `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`. The Brevo ones come from a brevo.com account and send the sign-in codes. The TURN ones come from Cloudflare and let calls connect on mobile networks: see "A TURN server" below. Render asks only once. On a site that already runs, add them by hand under **Environment**.
+5. Render asks for `DATABASE_URL`, `BREVO_API_KEY`, `MAIL_FROM`, `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`. The Brevo ones come from a brevo.com account and send the sign-in codes. The TURN ones come from Cloudflare and let calls connect on mobile networks: see "A TURN server" below. Render asks only once. On a site that already runs, add them by hand under **Environment**. The two `AWS_` ones can stay empty: see "Amazon's face check" below.
 6. When it runs, open the address Render gives you, ending in `.onrender.com`. The admin key is on Render under **Environment**, as `ADMIN_KEY`.
 7. For your own address, add orkali.com under **Settings**, **Custom Domains**, then add the setting `SITE_URL` with `https://orkali.com`.
 
@@ -225,6 +227,26 @@ Each push to GitHub starts Orkali again, which ends the calls of that moment.
 We read the pages of both companies on 27 December 2026 and tested this with a real Postgres on our own computer, with sudden stops in the middle of work. We have not started it at Render and Supabase yet. Render does not say in its pages how it passes on the visitor's address. If email codes stop with "too many tries" for everybody, that setting (`IP_HEADER`) is the place to look.
 
 To stay awake all the time, change `plan: free` to `plan: 0.5c-512mb` in `render.yaml` ($7 a month in December 2026). The database stays where it is.
+
+### Amazon's face check
+
+Without it, your team looks at every selfie and every profile picture. With it, Amazon Rekognition looks first and lets clear cases in. It never refuses anyone: whatever is not clear waits for you under **Checks**, with the reason.
+
+1. Make an account at https://signin.aws.amazon.com/signup?request_type=register and choose the paid plan. In December 2026 a new one starts with $100 of credit on both plans, but the free plan closes the account after six months. Do not use the newer sign-up with Google or GitHub: it chooses the region by your country, and Orkali uses Ireland. Set a budget alert under **Billing**.
+2. Under **IAM**, **Users**, make a user for Orkali only, without a console password. Give it this policy and nothing else:
+
+       {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["rekognition:DetectFaces","rekognition:DetectModerationLabels","rekognition:CompareFaces"],"Resource":"*"}]}
+
+3. Make an access key for that user, and add both parts on Render under **Environment**, as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Orkali then says `Face check: ready.` in its log.
+4. Before real people send their faces, stop Amazon from keeping images to improve its services: open **AWS Organizations**, create an organization, then **Policies**, **AI services opt-out policies**, **Opt out from all services**, and confirm.
+
+**What it looks at.** The person follows three moves in a random order and three photos are taken. Amazon says whether the moves were made, whether it is one and the same person, how old they look, whether something is forbidden, and whether the face fits the answer woman or man. Someone comes in only when every photo looks at least 18 and about 25 or older. Younger looking adults wait for you. Anyone who was paused or reported before always waits for you, whatever Amazon says. An answer that does not seem to fit also waits for you: Amazon itself says that this guess must not decide anything.
+
+**What it costs.** $0.001 for each look: at most $0.003 for a check, and $0.006 with a profile picture (December 2026). Each try counts as one check, also when the moves were not seen.
+
+**What it does not do.** It is no proof of age and no proof of a live person. A good fake video or a changed app can still pass. Reports and your team stay necessary. Amazon also sells a stronger live check, Face Liveness, which would need a separate page.
+
+**The law.** Faces are sensitive data. In Tunisia, ask the INPDP or a lawyer before you switch this on: we read that the law asks for a declaration, and for an authorisation to send data abroad.
 
 ### On your own server
 

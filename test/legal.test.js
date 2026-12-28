@@ -43,7 +43,7 @@ test('the site map lists every page in every language, each with its translation
 test('prices and gems are the ones in the settings', () => {
   for (const l of LANGS) {
     const html = render(PAGES.sales, l), shown = [...html.matchAll(/<li><span>[^<]+<\/span><b>([^<]+)<\/b>/g)].map(m => plain(m[1])); assert.deepEqual(shown, Object.values(PRODUCTS).map(p => plain(price(l, p.price))));
-    const gems = plain(html.split('id="products"')[1].match(/<ul>.*?<\/li>/s)[0]).match(/\d+/g); assert.deepEqual(gems, Object.values(COST).map(String));
+    const gems = plain(html.split('id="products"')[1].match(/<ul>.*?<\/li>.*?<\/li>/s)[0]).match(/\d+/g); assert.deepEqual(gems, Object.values(COST).map(String));
   }
 });
 test('the draft notice goes away only when a lawyer has read the texts, demo mode is off and the seller is known', () => {
@@ -64,6 +64,11 @@ test('a sentence shows only while it is true', () => {
   const shows = (...a) => found(...a).length > 0 && found(...a).every(Boolean), hides = (...a) => found(...a).length > 0 && !found(...a).some(Boolean);
   assert.ok(shows(relay, 'privacy', 'relay')); assert.ok(hides(relay, 'privacy', '!relay')); assert.ok(shows(plainly, 'privacy', '!relay')); assert.ok(hides(plainly, 'privacy', 'relay'));
   assert.ok(hides(relay, 'sales', 'gift')); assert.ok(shows(relay, 'sales', 'limit')); assert.ok(shows(plainly, 'sales', 'gift')); assert.ok(hides(plainly, 'sales', 'limit')); assert.ok(shows(plainly, 'sales', 'test')); assert.ok(shows(closed, 'sales', 'off')); assert.ok(hides(closed, 'sales', 'test'));
+});
+test('Amazon stands on the pages only when it looks at the photos, and the other text only when it does not', () => {
+  const with_ = pages({ AWS_ACCESS_KEY_ID: 'k', AWS_SECRET_ACCESS_KEY: 's', FACES_URL: 'http://127.0.0.1:9' }), without = pages({ AWS_ACCESS_KEY_ID: '', AWS_SECRET_ACCESS_KEY: '' });
+  for (const l of LANGS) for (const p of ['privacy', 'rules']) { assert.ok(with_[p + l].includes('Amazon'), p + l); assert.ok(!without[p + l].includes('Amazon'), p + l); assert.notEqual(with_[p + l], without[p + l]); }
+  assert.equal(with_.privacyen.match(/>Your selfies?</g).length, 1); const other = pages({ AWS_ACCESS_KEY_ID: 'k', AWS_SECRET_ACCESS_KEY: 's', AWS_REGION: 'us-east-1', FACES_URL: 'http://127.0.0.1:9' }); assert.ok(with_.privacyen.includes('(Ireland)') && with_.privacyfr.includes('(Irlande)') && other.privacyen.includes('(United States)') && !other.privacyen.includes('(Ireland)')); assert.equal(without.privacyen.match(/>Your selfies?</g).length, 1);
 });
 test('the times written on the pages are the ones in the code', () => {
   const seconds = re => Number(file('server.js').match(re)[1]);

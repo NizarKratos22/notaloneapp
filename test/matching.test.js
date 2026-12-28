@@ -11,7 +11,7 @@ test('two verified people match, exchange signals, and skipping tells the other'
 test('a match tells the first language and interest of the other person, and nothing else about them', async () => {
   const p = await pair({ langs: ['Français', 'Derja'], interests: ['Films', 'Music'] }, { langs: ['Derja'], interests: [] });
   assert.deepEqual(p.ma.call, { lang: 'Derja', like: '' }); assert.deepEqual(p.mb.call, { lang: 'Français', like: 'Films' });
-  assert.deepEqual(Object.keys(p.ma).sort(), ['call', 'caller', 'ice', 'me', 'name', 'paid', 'relay', 'room', 'shared', 't']); p.end();
+  assert.deepEqual(Object.keys(p.ma).sort(), ['call', 'caller', 'face', 'ice', 'me', 'name', 'paid', 'relay', 'room', 'shared', 't']); p.end();
 });
 test('a daily limit, when the owner sets one, stops free matches and VIP lifts it', async () => {
   const p = await pair(); p.sa.send({ t: 'next' }); p.sb.send({ t: 'next' }); await p.sa.wait('matched'); await p.sb.wait('matched');

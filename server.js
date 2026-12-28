@@ -5,10 +5,14 @@ import { PORT, DEMO, CAN_RELAY, TRUST_PROXY, IP_HEADER, LANGS, INTERESTS, GENDER
 import { q, ADMIN_KEY, keyFile, sha, Fail, getUser, publicMe, deleteUser, limit, seen } from './lib/store.js';
 import { settings, change } from './lib/settings.js';
 import { sendCode, checkCode, forgetCode, newSession, sessionUser, endSession, providers, startTrip, endTrip, useTicket, demoPerson, mailOn } from './lib/signin.js';
-import { birth, challenge, selfie, profile, queue, reports, decide, forget } from './lib/check.js';
+import { birth, challenge, selfie, face, profile, queue, reports, decide, forget } from './lib/check.js';
+import * as pictures from './lib/pictures.js';
+import { on as amazon } from './lib/faces.js';
 import { catalogue, buy, settle, settleByRef, getOrder, publicOrder, ordersOf, gemsOf, money, books, gift, markRefunded } from './lib/shop.js';
 import { flouciSigned, pretendPay, waitingForSeller } from './lib/gateways.js';
-import { attach, kick, onlineCount, recent, resting } from './lib/calls.js';
+import { attach, kick, onlineCount, facing, resting } from './lib/calls.js';
+import { recent } from './lib/met.js';
+import { thread, send as write } from './lib/messages.js';
 import { saved } from './lib/remote.js';
 import { now, stats, people, person } from './lib/desk.js';
 import { LOCALES, TEXT, FILES, PAGES, file, render, chooseLocale, locale, robots, sitemap, escHtml } from './lib/pages.js';
@@ -23,7 +27,7 @@ const safe = () => saved().catch(() => { throw new Fail(503, 'server'); });
 const enter = u => ({ token: newSession(u.id), me: publicMe(u) });
 const mine = (user, id) => { const o = getOrder(id); if (!o || o.user_id !== user.id) throw new Fail(404, 'missing'); return o; };
 const open = { // no session needed
-  'GET /api/config': () => ({ demo: DEMO, langs: LANGS, interests: INTERESTS, genders: GENDERS, signin: providers(), mail: mailOn, online: onlineCount(), ...catalogue() }),
+  'GET /api/config': () => ({ demo: DEMO, langs: LANGS, interests: INTERESTS, genders: GENDERS, faces: amazon, signin: providers(), mail: mailOn, online: onlineCount(), ...catalogue() }),
   'POST /api/code': ({ body, ip }) => { limit('code:' + ip, 30, 6e5); return sendCode(body.email, TEXT[locale(body.lang)], ip); },
   'POST /api/login': ({ body, ip }) => { limit('login:' + ip, 60, 6e5); return enter(checkCode(body.email, body.code, body.id)); },
   'POST /api/ticket': ({ body, cookie }) => enter(useTicket(body.ticket, cookie('orkali_trip'))),
@@ -34,17 +38,23 @@ const member = {
   'POST /api/birth': ({ user, body }) => birth(user, body),
   'POST /api/challenge': ({ user, body }) => challenge(user, { ...body, lang: locale(body.lang) }),
   'POST /api/selfie': ({ user, body }) => selfie(user, body),
+  'GET /api/face': async ({ user, query }) => { // your own picture, or the one of the person you are in a call with
+    const room = query.get('room'), id = room === null ? user.id : facing(user.id, room); return { image: id && (room === null && await pictures.read(id, 'wait') || await pictures.read(id, 'ok')) || null };
+  },
+  'POST /api/face': ({ user, body }) => face(user, body),
   'POST /api/profile': ({ user, body }) => profile(user, body),
   'POST /api/buy': ({ user, body }) => { const lang = locale(body.lang); return buy(user, { ...body, lang }, TEXT[lang]['pr_' + body.product]); },
   'POST /api/order': async ({ user, body }) => { await settle(mine(user, body.id).id, true); return { ...publicOrder(getOrder(body.id)), me: publicMe(getUser(user.id)) }; },
   'POST /api/pretend': async ({ user, body }) => { if (!DEMO) throw new Fail(404, 'missing'); const o = mine(user, body.id); pretendPay(o.pay_ref, body.ok === true); return publicOrder(await settle(o.id)); },
   'GET /api/recent': ({ user }) => ({ calls: recent(user.id) }),
+  'POST /api/talk': ({ user, body }) => thread(user, body),
+  'POST /api/message': ({ user, body }) => write(user, body),
   'GET /api/orders': ({ user }) => ({ orders: ordersOf(user.id), gems: gemsOf(user.id) }),
   'POST /api/out': ({ user, token }) => { endSession(token); kick(user.id, 'signed_out', token); return { ok: true }; },
   'POST /api/delete': ({ user }) => { kick(user.id, 'deleted'); forget(user.id); if (user.email) forgetCode(user.email); deleteUser(user); return { ok: true }; },
 };
 const desk = {
-  'GET /api/admin/queue': queue,
+  'GET /api/admin/queue': ({ query }) => queue(query.get('have') ?? ''),
   'GET /api/admin/reports': reports,
   'POST /api/admin/decide': ({ body }) => decide(body),
   'GET /api/admin/money': money,
@@ -115,7 +125,7 @@ export const server = http.createServer(async (req, res) => {
     const list = [open, member, desk].find(x => Object.hasOwn(x, key)); if (!list) throw new Fail(404, 'missing');
     if (list === desk && !isAdmin(req.headers['x-admin-key'])) { limit('desk:' + ip, 20, 6e5); throw new Fail(401, 'admin'); } // the right key always opens: many phones share one address, and a stranger's guesses must not shut the team out
     if (list === member && !sessionUser(token)) throw new Fail(401, 'signin');
-    const body = GET ? {} : parse(await rawBody(req, key === 'POST /api/selfie' ? 1e6 : undefined));
+    const body = GET ? {} : parse(await rawBody(req, { 'POST /api/selfie': 1e6, 'POST /api/face': 1.2e6 }[key]));
     const user = list === member ? sessionUser(token) : null; if (list === member && !user) throw new Fail(401, 'signin'); // it may have ended while the body arrived
     if (user) seen(user);
     const answer = await list[key]({ user, body, token, cookie, ip, query }); if (!GET) await safe();
