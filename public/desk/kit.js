@@ -24,16 +24,17 @@ export const list = (items, one) => (items.length ? `<ul class="list">${items.ma
 // ask: a question that has to be answered first. The button stands inside a .do box, which also shows the answer.
 export const act = (path, body, label, { ask = '', cls = 'btn small line' } = {}) => `<button class="${cls}" data-path="${path}" data-body="${esc(JSON.stringify(body))}" ${ask ? `data-ask="${esc(ask)}"` : ''}>${label}</button>`;
 let busy = false, at = 0;
-export async function press(b, after) {
+export const calm = () => { at = performance.now(); }; // something new stands where a finger may be
+export async function press(b, after, failed) {
   const box = b.closest('.do'), { path, ask } = b.dataset;
   if (ask && !b.dataset.sure) {
     const before = [...box.childNodes], q = document.createElement('p'), no = document.createElement('button'), yes = b.cloneNode(); q.textContent = ask;
-    no.className = 'btn small line'; no.textContent = t('back'); no.onclick = e => { e.stopPropagation(); box.replaceChildren(...before); b.focus(); };
+    no.className = 'btn small line'; no.textContent = t('back'); no.onclick = e => { e.stopPropagation(); box.replaceChildren(...before); calm(); b.focus(); };
     yes.className = 'btn small sure'; yes.textContent = b.textContent; yes.dataset.sure = 1; box.replaceChildren(q, no, yes); at = performance.now(); return no.focus();
   }
   if (busy || performance.now() - at < CALM) return; busy = true; b.disabled = true;
-  try { await api(path, JSON.parse(b.dataset.body)); box.innerHTML = `<p class="done" role="status" tabindex="-1">${h('a_done')}</p>`; box.firstChild.focus(); after?.(); }
-  catch (e) { b.disabled = false; $('.err', box)?.remove(); box.insertAdjacentHTML('beforeend', `<p class="err" role="alert">${esc(e.message)}</p>`); }
+  try { await api(path, JSON.parse(b.dataset.body)); box.innerHTML = `<p class="done" role="status" tabindex="-1">${h('a_done')}</p>`; box.firstChild.focus({ preventScroll: true }); after?.(); }
+  catch (e) { b.disabled = false; $('.err', box)?.remove(); box.insertAdjacentHTML('beforeend', `<p class="err" role="alert">${esc(e.message)}</p>`); failed?.(e); }
   busy = false;
 }
 

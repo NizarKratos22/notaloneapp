@@ -53,5 +53,5 @@ function head() { // the bar on top; the language can change at any time
 }
 addEventListener('locked', e => login(e.detail));
 for (const e of ['hashchange', 'popstate']) addEventListener(e, () => { if (now) open(true); });
-view.addEventListener('click', e => { const b = e.target.closest('button[data-path]'); if (b) press(b, () => PAGES[page]?.done?.(b.dataset)); });
+view.addEventListener('click', e => { const b = e.target.closest('button[data-path]'); if (!b) return; const from = `${page}/${rest}`, tell = (what, ...more) => { if (from === `${page}/${rest}`) PAGES[page]?.[what]?.(b.dataset, ...more); }; press(b, () => tell('done'), e => tell('failed', e)); }); // the answer may come when another page is open
 await use(lang); head(); if (sessionStorage.adminKey) look(); else login();

@@ -69,6 +69,7 @@ test('Amazon stands on the pages only when it looks at the photos, and the other
   const with_ = pages({ AWS_ACCESS_KEY_ID: 'k', AWS_SECRET_ACCESS_KEY: 's', FACES_URL: 'http://127.0.0.1:9' }), without = pages({ AWS_ACCESS_KEY_ID: '', AWS_SECRET_ACCESS_KEY: '' });
   for (const l of LANGS) for (const p of ['privacy', 'rules']) { assert.ok(with_[p + l].includes('Amazon'), p + l); assert.ok(!without[p + l].includes('Amazon'), p + l); assert.notEqual(with_[p + l], without[p + l]); }
   assert.equal(with_.privacyen.match(/>Your selfies?</g).length, 1); const other = pages({ AWS_ACCESS_KEY_ID: 'k', AWS_SECRET_ACCESS_KEY: 's', AWS_REGION: 'us-east-1', FACES_URL: 'http://127.0.0.1:9' }); assert.ok(with_.privacyen.includes('(Ireland)') && with_.privacyfr.includes('(Irlande)') && other.privacyen.includes('(United States)') && !other.privacyen.includes('(Ireland)')); assert.equal(without.privacyen.match(/>Your selfies?</g).length, 1);
+  for (const l of LANGS) assert.match(plain(with_['privacy' + l]), /7\s(days|jours|أيام)/u); assert.ok(with_.rulesen.includes('ask you for a new check') && !without.rulesen.includes('ask you for a new check'));
 });
 test('the times written on the pages are the ones in the code', () => {
   const seconds = re => Number(file('server.js').match(re)[1]);

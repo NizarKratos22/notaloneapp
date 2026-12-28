@@ -7,6 +7,7 @@ import { settings, change } from './lib/settings.js';
 import { sendCode, checkCode, forgetCode, newSession, sessionUser, endSession, providers, startTrip, endTrip, useTicket, demoPerson, mailOn } from './lib/signin.js';
 import { birth, challenge, selfie, face, profile, queue, reports, decide, forget } from './lib/check.js';
 import * as pictures from './lib/pictures.js';
+import { list as passed } from './lib/passed.js';
 import { on as amazon } from './lib/faces.js';
 import { catalogue, buy, settle, settleByRef, getOrder, publicOrder, ordersOf, gemsOf, money, books, gift, markRefunded } from './lib/shop.js';
 import { flouciSigned, pretendPay, waitingForSeller } from './lib/gateways.js';
@@ -55,6 +56,7 @@ const member = {
 };
 const desk = {
   'GET /api/admin/queue': ({ query }) => queue(query.get('have') ?? ''),
+  'GET /api/admin/passed': ({ query }) => passed(Number(query.get('before'))),
   'GET /api/admin/reports': reports,
   'POST /api/admin/decide': ({ body }) => decide(body),
   'GET /api/admin/money': money,

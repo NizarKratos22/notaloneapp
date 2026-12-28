@@ -2,7 +2,7 @@
 
 Orkali is live video chat between two people, for adults in Tunisia. You press Start and meet someone. Meeting people is free. Choosing who you meet (women or men, a language, an interest) costs gems, and VIP includes every choice.
 
-Everybody passes an 18+ check before the first call: a birth date, then a selfie with a random gesture, which a person of your team looks at. With Amazon's face check, clear cases come in by themselves and your team sees only the rest.
+Everybody passes an 18+ check before the first call: a birth date, then a selfie with a random gesture, which a person of your team looks at. With Amazon's face check, clear cases come in by themselves. Your team decides about the rest, and can look at the clear ones again.
 
 It is a website, at https://orkali.com. It speaks French, Arabic, Tunisian Derja and English.
 
@@ -50,7 +50,7 @@ Go to `/admin`. It asks for a key. The key is in the file `data/admin-key.txt`, 
 
 New photos appear within 3 seconds, reports and sales within 8. While you point at a list, new things wait behind a yellow button, so nothing moves under your finger.
 
-Photos are kept in memory only and are erased as soon as you decide. If Orkali restarts, people who were waiting are asked for a new photo.
+Photos that wait are kept encrypted in the database and survive a restart. They are erased as soon as you decide. The selfies of people Amazon let in stay for 7 days at most, see **Amazon's face check**. They are locked with the admin key: after a new key they cannot be opened, and people who were waiting are asked for a new photo.
 
 Good to know: a photo and a typed birth date are not proof of age. If you have a doubt, do not approve.
 
@@ -131,7 +131,7 @@ A line with nothing after the `=` counts as no line. This file will hold your se
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Amazon's face check, see "Amazon's face check" | none, and `eu-west-1` (Ireland) |
 | `FACE_CHECKS_A_DAY` | How many checks Amazon may do each day. After that your team looks. | 300 |
 | `ICE_SERVERS`, `FORCE_RELAY` | Another TURN server, and whether every call has to go through it | none |
-| `TERMS_VERSION` | Date of the rules, privacy and purchase texts | `2026-12-28` |
+| `TERMS_VERSION` | Date of the rules, privacy and purchase texts, with the hour if they change twice in a day | `2026-12-28T20:00Z` |
 | `TEXTS_CHECKED` | `1` once a lawyer has read these three texts. Until then they carry a "draft" note. | off |
 | `HOSTED_BY`, `INPDP_NUMBER` | Shown on the privacy page: who runs your server and in which country, and the number of your data declaration | "missing" |
 | `WELCOME_GEMS` | Gems given once, after the 18+ check | 30 |
@@ -220,7 +220,7 @@ Orkali makes its own tables at Supabase, in a schema called `orka` that Supabase
 - Render sleeps after 15 minutes without visitors. The next one waits about a minute.
 - Render includes 5 GB of traffic a month. Without a card on file the site then stops until the next month.
 - Supabase pauses a project after about a week without use and sends an email first. Press **Resume project** there to go on. Nothing is lost.
-- Supabase keeps no safety copies on the free plan. Make your own, for example each week, with the program `pg_dump` from postgresql.org: `pg_dump "your DATABASE_URL" -n orka -f orkali-backup.sql`. The privacy page promises a copy every day and that each one is erased after 30 days, so do that, or change the text, before you open.
+- Supabase keeps no safety copies on the free plan. Make your own, for example each week, with the program `pg_dump` from postgresql.org: `pg_dump "your DATABASE_URL" -n orka --exclude-table-data=orka.selfies --exclude-table-data=orka.passed -f orkali-backup.sql`. It leaves the selfies out, because they are erased after a few days and a copy would keep them longer. The privacy page promises a copy every day and that each one is erased after 30 days, so do that, or change the text, before you open.
 
 Each push to GitHub starts Orkali again, which ends the calls of that moment.
 
@@ -231,6 +231,8 @@ To stay awake all the time, change `plan: free` to `plan: 0.5c-512mb` in `render
 ### Amazon's face check
 
 Without it, your team looks at every selfie and every profile picture. With it, Amazon Rekognition looks first and lets clear cases in. It never refuses anyone: whatever is not clear waits for you under **Checks**, with the reason.
+
+Below that stand the people Amazon let in, with their selfies, their picture and the age it guessed. Press **All good**, ask for a new check that your team decides, or close the account of someone who looks under 18. These selfies are kept encrypted for 7 days at most and only for the last 300 people (`SELFIE_DAYS` in `lib/config.js`, the texts in `public/i18n` name the number too). After that only the profile picture is left to look at. Orkali erases them after six days, but only while it runs: when a free host sleeps for days, open the site once a day. If you take the Amazon keys away, they are all erased at the next start.
 
 1. Make an account at https://signin.aws.amazon.com/signup?request_type=register and choose the paid plan. In December 2026 a new one starts with $100 of credit on both plans, but the free plan closes the account after six months. Do not use the newer sign-up with Google or GitHub: it chooses the region by your country, and Orkali uses Ireland. Set a budget alert under **Billing**.
 2. Under **IAM**, **Users**, make a user for Orkali only, without a console password. Give it this policy and nothing else:
@@ -273,8 +275,9 @@ Without it, your team looks at every selfie and every profile picture. With it, 
 6. **Backups.** Everything is in `data/orka.db`: accounts, orders, gems, reports. Make a copy every day, and keep it on another machine:
 
        node -e "new (require('node:sqlite').DatabaseSync)('data/orka.db').exec(\"VACUUM INTO 'orkali-backup.db'\")"
+       node -e "new (require('node:sqlite').DatabaseSync)('orkali-backup.db').exec('DELETE FROM selfies; DELETE FROM passed; VACUUM')"
 
-   This is safe while Orkali runs. It refuses to write over an older copy, so move that one first. To go back, stop Orkali, put the copy in place as `data/orka.db`, and start again. The copies hold personal data: lock them away.
+   The second line takes the selfies out of the copy, because they are erased after a few days and a copy would keep them longer. This is safe while Orkali runs. It refuses to write over an older copy, so move that one first. To go back, stop Orkali, put the copy in place as `data/orka.db`, and start again. The copies hold personal data: lock them away.
 
    **Erase every copy after 30 days.** The privacy page promises this. If you ever put a copy back, delete again the accounts that were deleted after it was made.
 7. **Read what Orkali prints when it starts.** It says when demo mode is on, or when payments are off and why.
