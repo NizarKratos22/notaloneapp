@@ -23,6 +23,7 @@ const ICON = {
   end: line('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
   mute: line('<rect class="dot" x="8.4" y="2" width="7.2" height="12" rx="3.6"/><path d="M4.8 11.4a7.2 7.2 0 0 0 14.4 0M12 18.6V22"/><path class="no" d="M4 3l16 18"/>'),
   cam: line('<rect class="dot" x="1.5" y="5.5" width="14" height="13" rx="4"/><path class="dot" d="M17 10.6l4.2-3a.9.9 0 0 1 1.4.7v7.4a.9.9 0 0 1-1.4.7l-4.2-3z"/><path class="no" d="M4 3l16 18"/>'),
+  send: line('<path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/>'),
   voice: line('<rect class="dot" x="8.4" y="2" width="7.2" height="12" rx="3.6"/><path d="M4.8 11.4a7.2 7.2 0 0 0 14.4 0M12 18.6V22"/>'),
   sound: line('<path class="dot" d="M2.5 9.2h4L12 4.6v14.8l-5.5-4.6h-4z"/><path class="yes" d="M15.6 8.8a4.7 4.7 0 0 1 0 6.4"/><path class="yes" d="M18.8 5.8a9 9 0 0 1 0 12.4"/><path class="no" d="M16 9.3l5.4 5.4M21.4 9.3L16 14.7"/>'),
   block: line('<circle cx="12" cy="12" r="8.6"/><path d="M6.2 6.2l11.6 11.6"/>'),
@@ -38,7 +39,7 @@ function show(name, sky, deck, again = null, tag = 'div') {
   clearTimeout(poll); redraw = again; const back = body.dataset.screen === name; if (!back) opened = { at: performance.now(), ...tap };
   if (camera() && self.srcObject !== camera()) self.srcObject = camera();
   stage.show(name, `<${tag} ${tag === 'form' ? 'novalidate' : ''} class="page${back ? ' back' : ''}"><div class="sky">${sky}</div><div class="deck panel">${deck}${(sky + deck).includes(oops) ? '' : oops}</div></${tag}>`);
-  drawNav(); const h1 = $('h1', view) ?? view; h1.tabIndex = -1; h1.focus({ preventScroll: true });
+  body.classList.remove('typing'); drawNav(); const h1 = $('h1', view) ?? view; h1.tabIndex = -1; h1.focus({ preventScroll: true });
 }
 const fail = (e, root = view) => { const p = $$('.err', root).at(-1); if (p) { p.textContent = e.message; p.hidden = false; p.scrollIntoView({ block: 'nearest' }); } };
 const clear = root => $$('.err', root).forEach(p => { p.hidden = true; });
@@ -307,6 +308,8 @@ async function turnCamera() {
   try { const s = await startCamera({ name: me.name, video: on }); self.srcObject = s; call?.swap(s); } catch (e) { off.video = true; toast(e.message); }
   obey(); if (on) tellCamera(); $('#cam')?.setAttribute('aria-pressed', off.video); listen();
 }
+const tellMic = () => call && say({ t: 'signal', room: call.room, data: { mic: !off.audio } });
+const theirMic = on => { const p = $('#their-mic'); if (p) p.hidden = on === true; }; // someone who hears nothing knows why
 const tellCamera = () => call && say({ t: 'signal', room: call.room, data: { cam: !off.video } });
 // While a camera is off, the discs around that picture grow with the voice.
 let ears = 0;
@@ -320,7 +323,9 @@ async function heard(m) {
   if (m.t === 'waiting') asked = false;
   if (m.t === 'matched' && asked) return; // it belongs to the search before this one, which the server has ended by now
   if (m.t === 'matched') return ['search', 'call'].includes(body.dataset.screen) ? begin(m) : say({ t: 'stop' }); // it crossed a Stop on the way
-  if (m.t === 'signal') { if (call?.room === m.room) { if (m.data?.cam !== undefined) theirCamera(m.data.cam); else call.signal(m.data); } return; }
+  if (m.t === 'signal') { if (call?.room === m.room) { if (m.data?.cam !== undefined) theirCamera(m.data.cam); else if (m.data?.mic !== undefined) theirMic(m.data.mic); else call.signal(m.data); } return; }
+  if (m.t === 'text') return call?.room === m.room ? wrote(m) : undefined;
+  if (m.t === 'unsaid') { const i = $('#line'); if (i && !i.value) i.value = unsent; return toast(t('e_msg_fast')); }
   if (m.t === 'left') return call && after(t(m.failed ? 'fail_h' : 'gone_h'), m.back ? many('gems_back', m.back) : t(m.failed ? 'fail_p' : 'gone_p'), last);
   if (m.t === 'ended') { endCall(true); return after(m.why === 'reported' ? t('rep_h') : t('block_h'), t('never'), m.why === 'blocked' ? { ...last, gone: true } : undefined); }
   if (m.t === 'noted') return toast(t(m.why === 'reported' ? 'noted_rep' : 'noted_block'));
@@ -355,19 +360,41 @@ function begin(m) {
   if (m.face) api('face?room=' + encodeURIComponent(room)).then(r => { if (call?.room === room && r.image) stage.theirFace(r.image); }).catch(() => {});
   const tool = (id, text, name, isOff) => `<button class="tool" id="${id}" ${name ? `aria-pressed="${isOff}" aria-label="${h(name)}"` : ''}><i>${ICON[id]}</i><span>${h(text)}</span></button>`;
   show('call', `<div class="person"><i class="their"></i><div><div class="name"><h1 data-fit="${fit(m.name)}"><bdi>${esc(m.name)}</bdi></h1><p id="state" role="status">${h('connecting')}</p></div>${both ? `<p class="both">${h('both')} <b>${both}</b></p>` : ''}</div></div>
-    <div class="hole"><div class="lens"></div><p class="their-off" id="their" role="status" data-tone="${TONE[m.call.lang] ?? 'derja'}" hidden>${withName('their_cam', m.name)}</p>${veiled() ? `<button class="reveal" id="reveal"><span><b>${withName('reveal', m.name)}</b><small>${h('reveal_p')}</small></span></button>` : ''}<div class="seat"></div></div>`,
-    `<button class="btn" id="skip">${ICON.skip}${h('skip')}</button><div class="tools">${tool('end', 'end')}${tool('mute', 'mic', 'mute', off.audio)}${tool('cam', 'cam_s', 'cam_hide', off.video)}${tool('block', 'block')}${tool('report', 'report')}</div>`);
+    <div class="hole"><div class="lens"></div><p class="their-off" id="their" role="status" data-tone="${TONE[m.call.lang] ?? 'derja'}" hidden>${withName('their_cam', m.name)}</p><p class="their-mic" id="their-mic" role="status" hidden>${ICON.mute}<span>${withName('their_mic', m.name)}</span></p>${veiled() ? `<button class="reveal" id="reveal"><span><b>${withName('reveal', m.name)}</b><small>${h('reveal_p')}</small></span></button>` : ''}<div class="said" id="said" role="log"></div><div class="seat"></div></div>`,
+    `<div class="bottom"><form class="chat" id="chat" novalidate><label class="sr" for="line">${h('msg_ph')}</label><input id="line" maxlength="300" dir="auto" autocomplete="off" enterkeyhint="send" placeholder="${h('msg')}"><button aria-label="${h('msg_send')}">${ICON.send}</button></form><button class="btn" id="skip">${ICON.skip}${h('skip')}</button></div><div class="tools">${tool('end', 'end')}${tool('mute', 'mic', 'mute', off.audio)}${tool('cam', 'cam_s', 'cam_hide', off.video)}${tool('block', 'block')}${tool('report', 'report')}</div>`);
   stage.match(m);
   $('#skip').title = t('keys');
   $('#skip').onclick = find; $('#end').onclick = stop; $('#block').onclick = () => say({ t: 'block', room }); $('#report').onclick = () => reportSheet(room);
   if ($('#reveal')) $('#reveal').onclick = e => { them.classList.remove('veiled'); e.currentTarget.remove(); $('#skip').focus({ preventScroll: true }); stage.ripple(); };
   if (!cam.getAudioTracks().length) $('#mute').hidden = true;
-  $('#mute').onclick = e => { off.audio = !off.audio; obey(); e.currentTarget.setAttribute('aria-pressed', off.audio); }; $('#cam').onclick = e => { const b = e.currentTarget; busy(b, turnCamera); };
-  obey(); if (off.video) tellCamera();
+  $('#mute').onclick = e => { off.audio = !off.audio; obey(); tellMic(); e.currentTarget.setAttribute('aria-pressed', off.audio); }; $('#cam').onclick = e => { const b = e.currentTarget; busy(b, turnCamera); };
+  obey(); if (off.video) tellCamera(); if (off.audio) tellMic(); chat(room);
 }
 let theirs = null; // what arrives from the other person. With their camera off only the voice is played, so that it never waits for a picture
 function hear() { const dark = them.classList.contains('dark'), s = theirs && dark ? new MediaStream(theirs.getAudioTracks()) : theirs; if (remote.srcObject !== s) remote.srcObject = s; }
-function theirCamera(on) { them.classList.toggle('dark', on !== true); hear(); listen(); const p = $('#their'); if (p) p.hidden = on === true; }
+// The opening takes the shape of their picture, so that a phone held upright is not cut to a wide strip on a computer. A picture of a camera that is off is square, and has no shape of its own.
+function fitPicture() {
+  const hole = $('.hole', view), { videoWidth: w, videoHeight: g } = remote, r = !hole || !g || w === g || them.classList.contains('dark') ? 0 : w / g; if (!hole || Math.abs(r - (Number(hole.dataset.r) || 0)) < .02) return;
+  hole.dataset.r = r; hole.classList.toggle('fit', r > 0); hole.style.setProperty('--r', r || 1); stage.refit();
+}
+for (const e of ['resize', 'loadedmetadata']) remote.addEventListener(e, fitPicture);
+// Writing during the call. A line stands on the screen for a while, and comes back when someone starts to write.
+let unsent = '';
+function chat(room) {
+  const line = $('#line'), form = $('#chat'); form.onsubmit = e => { e.preventDefault(); const text = line.value.trim(); if (!text) return line.focus(); unsent = text; line.value = ''; say({ t: 'text', room, text }); };
+  $('button', form).onmousedown = e => e.preventDefault(); // the keyboard of a phone stays open
+  for (const [e, on] of [['focus', true], ['blur', false]]) line.addEventListener(e, () => { if (!line.isConnected) return; body.classList.toggle('typing', on); stage.refit(); });
+}
+// An iPhone lays its keyboard over the page instead of making the page smaller, so the call moves up by itself.
+let keys = 0; window.visualViewport?.addEventListener('resize', () => {
+  const v = visualViewport, up = body.classList.contains('typing') && v.scale < 1.05 ? Math.max(0, Math.round(innerHeight - v.height)) : 0; if (up === keys) return;
+  keys = up; view.style.setProperty('--keys', `${up}px`); if (up) scrollTo(0, 0); if (call) stage.refit();
+});
+function wrote({ text, mine }) {
+  const box = $('#said'); if (!box) return; const p = document.createElement('p'); p.className = mine ? 'mine' : 'theirs'; p.innerHTML = `<span class="sr">${esc(mine ? t('msg_you') : last.name)}: </span><span dir="auto">${esc(text)}</span>`;
+  box.append(p); while (box.childElementCount > 4) box.firstChild.remove(); setTimeout(() => p.classList.add('old'), 2e4);
+}
+function theirCamera(on) { them.classList.toggle('dark', on !== true); fitPicture(); hear(); listen(); const p = $('#their'); if (p) p.hidden = on === true; }
 addEventListener('keydown', e => {
   if (sheet.open || !['call', 'search', 'after'].includes(body.dataset.screen) || e.target.matches?.('input,select')) return;
   if (e.key === 'Escape') { e.preventDefault(); stop(); }

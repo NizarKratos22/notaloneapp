@@ -68,3 +68,11 @@ test('the clean-up leaves alone what it has already cleaned, so that a start doe
   const { tidy } = await import('../lib/met.js'), old = Date.now() - 40 * 864e5; for (let i = 0; i < 5; i++) q("INSERT INTO gem_moves(user_id,delta,why,ref,at) VALUES('z',-5,'match',?,?)").run('room' + i, old);
   const changed = () => { const a = q('SELECT total_changes() n').get().n; tidy(); return q('SELECT total_changes() n').get().n - a; }; assert.ok(changed() >= 5); assert.ok(q("SELECT ref=id same, at%86400000 h FROM gem_moves WHERE user_id='z'").all().every(m => m.same && !m.h)); assert.equal(changed(), 0);
 });
+test('writing during a call is free, reaches only the two of them, and is not saved', async () => {
+  const p = await pair(), room = p.ma.room; for (let i = 1; i < 8; i++) p.sa.send({ t: 'text', room, text: ` line   ${i}\u202e ` }); p.sa.send({ t: 'text', room: 'wrong', text: 'x' }); p.sb.send({ t: 'text', room, text: 'hi' });
+  assert.deepEqual(await p.sb.wait('text'), { t: 'text', room, text: 'line 1' }); assert.deepEqual(await p.sa.wait('text'), { t: 'text', room, text: 'line 1', mine: true }); assert.equal(await gems(p.a), 30); assert.equal((await talk(p.a, room)).list.length, 0); assert.equal((await talk(p.a, room)).cost, 0);
+  for (const text of ['', '   ', 'x'.repeat(301), null]) { p.sb.send({ t: 'text', room, text }); assert.equal((await p.sb.wait('unsaid')).room, room); }
+  for (let i = 0; i < 20; i++) p.sb.send({ t: 'text', room, text: 'spam' }); await p.sb.wait('unsaid'); // nobody can flood the other person
+  p.sa.send({ t: 'stop' }); await p.sb.wait('left'); p.sa.send({ t: 'text', room, text: 'after' }); p.sb.send({ t: 'report', room, reason: 'scam' }); await p.sb.wait('noted');
+  assert.equal((await admin('reports')).reports.find(r => r.target === p.a.name).said, 'line 3\nline 4\nline 5\nline 6\nline 7'); p.end();
+});

@@ -10,7 +10,8 @@ let turn = 0, lost = () => {}; // turn: which start is the latest one
 export const onCameraLost = f => { lost = f; };
 export const isPretend = () => pretend;
 
-const PICTURE = { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24 } }, VOICE = { echoCancellation: true, noiseSuppression: true };
+// A phone's camera sees most in 4 to 3. Asked for a long narrow picture it cuts off the sides, and the face looks closer than it is.
+const PHONE = matchMedia('(pointer: coarse)').matches, PICTURE = { facingMode: 'user', width: { ideal: PHONE ? 800 : 960 }, height: { ideal: PHONE ? 600 : 540 }, frameRate: { ideal: 24 } }, VOICE = { echoCancellation: true, noiseSuppression: true };
 async function ask(video, audio) {
   if (!navigator.mediaDevices?.getUserMedia) throw problem('cam_none');
   const mine = turn; let s; try { s = await navigator.mediaDevices.getUserMedia({ video: video && PICTURE, audio: audio && VOICE }); }

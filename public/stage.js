@@ -10,7 +10,8 @@ const water = new E.Water($('#water')), [A, , B] = water.voices;
 const you = new E.Caller(water, 0), other = new E.Caller(water, 2);                       // your call, and one that answers
 const P = { x: new Spring(0, .55, .86), y: new Spring(0, .55, .86), r: new Spring(0, .5, .84) }; // you, wherever you are
 const pic = new Spring(0, .45, .8), mark = new Spring(0, .45, .84), lens = new Spring(0, .7, .8); // your picture, your sign, the hole in the water
-const springs = [P.x, P.y, P.r, pic, mark, lens];
+const form = new Spring(1, .6, .9); let goal = null, old = null; // the opening goes from its old shape to the one that fits their picture
+const springs = [P.x, P.y, P.r, pic, mark, lens, form];
 const G = { W: 0, H: 0, small: true, gap: 60, mask: 84, reach: 260, rim: 0, seat: null, lens: null, low: false, src: null }; // where things are
 let who = { langs: [], likes: [], name: '' }, mate = null, scene = 'rest', after = null, dirty = true, loop = null;
 
@@ -22,9 +23,11 @@ function measure() {
   const seat = $('.seat', view), hole = $('.lens', view), deck = $('.deck', view), s = seat && rect(seat), d = deck ? rect(deck) : { x: W / 2, y: H, w: W / 2, h: 0 }; G.rim = d.y - d.h;
   G.src = G.low ? { x: rtl ? d.x + d.w - 10 : d.x - d.w + 10, y: H / 2, r: 0 } : { x: W / 2, y: G.rim + 10, r: 0 };
   G.seat = s && { x: s.x, y: s.y, r: Math.min(s.w, s.h) };
-  if (hole) { const l = rect(hole), wide = l.w > l.h; G.lens = { x: l.x, y: l.y, rx: l.w, ry: l.h, n: wide ? 2.5 : 2.8, tx: wide ? (rtl ? -.1 : .1) : 0, ty: wide ? 0 : .07, lean: wide ? (rtl ? -.03 : .03) : 0 }; }
+  if (hole) { const l = rect(hole), wide = l.w > l.h; goal = { x: l.x, y: l.y, rx: l.w, ry: l.h, n: wide ? 2.5 : 2.8, tx: wide ? (rtl ? -.1 : .1) : 0, ty: wide ? 0 : .07, lean: wide ? (rtl ? -.03 : .03) : 0 }; shaped(); }
   water.resize(); calm(); frame();
 }
+function shaped() { G.lens = old && form.v !== 1 ? Object.fromEntries(Object.keys(goal).map(k => [k, lerp(old[k], goal[k], form.v)])) : goal; }
+export function refit() { const now = scene === 'call' && !E.still() && G.lens; measure(); if (now) { old = { ...now }; form.jump(0); form.aim(1); shaped(); frame(); } if (scene !== 'match') settle(); run(); }
 /* still water under every word */
 function calm() {
   const boxes = [], wide = !G.small || G.low;
@@ -197,7 +200,7 @@ function put() {
   mine.classList.toggle('none', pic.v < .01 || P.r.v < 1 && !mine.classList.contains('wide')); body.classList.toggle('open', lens.v > .6); // open: first the picture is seen, then the words on it
 }
 function tick(dt) {
-  let moving = dirty; dirty = false; for (const s of springs) if (!s.still) { moving = true; s.step(dt); }
+  let moving = dirty; dirty = false; const bend = !form.still; for (const s of springs) if (!s.still) { moving = true; s.step(dt); } if (bend) { shaped(); frame(); }
   const wet = PLAY[scene](dt, moving); if (wet || moving) { water.draw(); put(); return true; }
   loop = null; return false;
 }
