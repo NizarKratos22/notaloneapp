@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 
 // A pretend Amazon, with answers shaped like the ones in its documentation.
-const asked = [], seen = {}; let answer = {}, down = '';
+const asked = [], seen = {}; let answer = {}, down = '', cut = 0;
 const amazon = http.createServer(async (rq, res) => {
   const parts = []; for await (const c of rq) parts.push(c); const body = Buffer.concat(parts).toString(), what = rq.headers['x-amz-target']?.split('.')[1], b = JSON.parse(body), send = (v, code = 200) => res.writeHead(code).end(JSON.stringify(v));
   const { sign } = await import('../lib/faces.js'), { authorization, ...h } = sign({ id: 'AKID', secret: 'secret', region: 'eu-west-1', service: 'rekognition', body, at: new Date(rq.headers['x-amz-date'].replace(/(....)(..)(..)T(..)(..)(..)Z/, '$1-$2-$3T$4:$5:$6Z')), headers: { host: rq.headers.host, 'content-type': rq.headers['content-type'], 'x-amz-target': rq.headers['x-amz-target'] } });
   if (authorization !== rq.headers.authorization) return send({ __type: 'InvalidSignatureException', message: 'no' }, 400);
   if (b.Image?.Bytes === 'AAAA') return send({ __type: 'com.amazonaws.rekognition#InvalidImageFormatException', message: 'no' }, 400);
-  asked.push(what); if (down) return send({ __type: down }, 400); const strip = Buffer.from(b.Image?.Bytes ?? b.SourceImage.Bytes, 'base64').includes('strip');
+  if (cut-- > 0) return rq.socket.destroy(); asked.push(what); if (down) return send({ __type: down }, 400); const strip = Buffer.from(b.Image?.Bytes ?? b.SourceImage.Bytes, 'base64').includes('strip');
   if (what === 'DetectFaces') return send({ FaceDetails: strip ? answer.strip : answer.picture ?? [] }); if (what === 'DetectModerationLabels') return send({ ModerationLabels: answer.bad ?? [] });
   if (what === 'CompareFaces') return send({ FaceMatches: Array(strip ? answer.same ?? 3 : answer.fits ?? 3).fill({ Similarity: 99.5 }) });
 });
 await new Promise(r => amazon.listen(0, '127.0.0.1', r)); amazon.unref();
-Object.assign(process.env, { FACES_URL: `http://127.0.0.1:${amazon.address().port}/`, AWS_ACCESS_KEY_ID: ' AKID\n', AWS_SECRET_ACCESS_KEY: 'secret', FACE_CHECKS_A_DAY: '60', TRUST_PROXY: '1' });
+Object.assign(process.env, { FACES_URL: `http://127.0.0.1:${amazon.address().port}/`, AWS_ACCESS_KEY_ID: ' AKID\n', AWS_SECRET_ACCESS_KEY: 'secret', FACE_CHECKS_A_DAY: '100', TRUST_PROXY: '1' });
 const { req, admin, as, login, me, jpeg, AGREE, PHOTO } = await import('./support/helper.js'), { sign, moves } = await import('../lib/faces.js');
 
 const STRIP = jpeg(1440, 640, 'strip'), FACE = jpeg(512, 512, 'picture');
@@ -58,12 +58,22 @@ test('whatever is not clear goes to the team, and nobody is refused by a machine
   }
   const x = await start('x'); answer = {}; assert.equal((await go(x, g => good(g, { sex: 'Male' }))).status, 'verified'); // who gave no answer is not compared
 });
+test('a clear adult does not wait because of a turned head, a summer top or one photo that looks younger', async () => {
+  const aged = (...ages) => g => good(g).map((f, i) => ({ ...f, AgeRange: { Low: ages[i][0], High: ages[i][1] } })), top = [{ Name: 'Swimwear or Underwear', ParentName: '', TaxonomyLevel: 1 }, { Name: 'Female Swimwear or Underwear', ParentName: 'Swimwear or Underwear', TaxonomyLevel: 2 }];
+  const covered = g => good(g).map((f, i) => (/left|right/.test(g.split(',')[i]) ? { ...f, Confidence: 96, FaceOccluded: { Value: true, Confidence: 97 } } : f)), little = g => good(g).map((f, i) => { const m = g.split(',')[i]; return /left|right/.test(m) ? one(i, 3, { turn: m === 'left' ? .17 : -.17, yaw: 22 }) : f; });
+  for (const [what, make, extra] of [['turned faces called covered', covered], ['turned a little', little], ['one younger photo', aged([24, 32], [20, 28], [24, 34])], ['a summer top', good, { bad: top }]]) { const u = await start(); answer = { ...extra }; assert.equal((await go(u, make)).status, 'verified', what); }
+  const nude = [{ Name: 'Explicit', ParentName: '' }, { Name: 'Explicit Nudity', ParentName: 'Explicit' }];
+  for (const [why, make, extra] of [['young', aged([20, 28], [26, 36], [26, 36])], ['young', aged([22, 29], [19, 27], [19, 27])], ['young', aged([30, 38], [30, 38], [17, 25])], ['young', aged([18, 26], [18, 26], [18, 26])], ['bad', good, { bad: [...top, ...nude] }], ['bad', good, { bad: [{ Name: 'Something new', ParentName: '' }] }]]) { const u = await start(); answer = { ...extra }; assert.equal((await go(u, make)).status, 'pending', make + why); const p = await row(u); assert.deepEqual(p.said.why, [why]); await admin('decide', { id: p.id, at: p.at, action: 'approve' }); }
+});
+test('a line to Amazon that breaks once is tried again, and nobody waits for that', async () => {
+  const u = await start(); answer = {}; cut = 1; assert.equal((await go(u)).status, 'verified'); const v = await start(); cut = 2; assert.equal((await go(v)).status, 'pending'); cut = 0; const p = await row(v); assert.deepEqual(p.said.why, ['off']); await admin('decide', { id: p.id, at: p.at, action: 'approve' });
+});
 test('an answer that does not fit can be taken away by the team, and by nobody else', async () => {
   const u = await start('f'); answer = {}; await go(u, g => good(g, { sex: 'Male' })); const p = await row(u); await admin('decide', { id: p.id, at: p.at, action: 'approve', sex: false }); const r = await me(u); assert.equal(r.status, 'verified'); assert.equal(r.gender, 'x'); assert.equal((await as(u)('profile', { gender: 'f' })).error, 'gender_set');
 });
 test('a picture that is not surely the same person waits for the team, the person does not', async () => {
-  for (const [why, extra] of [['pic_same', { picture: [one(0, 1)], fits: 1 }], ['pic_one', { picture: [] }], ['pic_young', { picture: [one(0, 1, { age: [14, 20] })] }]]) {
-    const u = await start('f', FACE); answer = extra; const r = await go(u); assert.equal(r.status, 'verified'); assert.equal(r.face.wait, true); assert.equal(r.face.at, 0); const p = await row(u); assert.equal(p.kind, 'face'); assert.equal(p.image, STRIP); assert.deepEqual(p.said.why, [why]);
+  for (const [why, extra] of [['pic_same', { picture: [one(0, 1)], fits: 1 }], ['pic_one', { picture: [] }], ['pic_young', { picture: [one(0, 1, { age: [14, 20] })] }], ['pic_young', { picture: [one(0, 1, { age: [17, 27] })] }], ['pic_bad', { picture: [one(0, 1)], bad: [{ Name: 'Swimwear or Underwear', ParentName: '' }] }]]) {
+    const u = await start('f', FACE); answer = extra; const r = await go(u); assert.equal(r.status, 'verified'); assert.equal(r.face.wait, true); assert.equal(r.face.at, 0); const p = await row(u); assert.equal(p.kind, 'face'); assert.equal(p.image, STRIP); assert.deepEqual(p.said.why, [why]); if (/bad|young/.test(why)) await admin('decide', { id: p.id, action: 'face', face: true, faceAt: p.faceAt });
   }
 });
 test('a new picture later, and a selfie that somebody from the team looks at instead of Amazon', async () => {
@@ -75,7 +85,7 @@ test('the answer woman or man comes before the selfie, and the photo has to be t
 });
 test('when Amazon does not answer, or the day has had enough checks, the team looks', async () => {
   const u = await start(); down = 'AccessDeniedException'; answer = {}; assert.equal((await go(u)).status, 'pending'); assert.deepEqual((await row(u)).said.why, ['off']); down = '';
-  const { q, count } = await import('../lib/store.js'); count('faces', 60); asked.length = 0; const v = await start(); assert.equal((await go(v)).status, 'pending'); assert.equal(asked.length, 0); assert.ok((await admin('queue')).amazon >= 60); q("DELETE FROM totals WHERE what='faces'").run(); // a new day for the tests below
+  const { q, count } = await import('../lib/store.js'); count('faces', 100); asked.length = 0; const v = await start(); assert.equal((await go(v)).status, 'pending'); assert.equal(asked.length, 0); assert.ok((await admin('queue')).amazon >= 60); q("DELETE FROM totals WHERE what='faces'").run(); // a new day for the tests below
 });
 test('somebody who was paused or reported is always looked at by the team, whatever Amazon says', async () => {
   const { q, setStatus } = await import('../lib/store.js'), id = u => q('SELECT id FROM users WHERE name=?').get(u.name).id, bans = () => q('SELECT count(*) n FROM bans').get().n;

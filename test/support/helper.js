@@ -18,7 +18,7 @@ export const req = async (p, body, h = {}) => { const r = await fetch(base + p, 
 export const as = u => (p, b) => req('/api/' + p, b, { authorization: 'Bearer ' + u.token });
 export const admin = (p, b) => req('/api/admin/' + p, b, { 'x-admin-key': 'test-key' });
 let n = 0, visits = 0;
-export async function login(email = `u${++n}@example.test`) { const c = await req('/api/code', { email }, { 'x-forwarded-for': `10.9.${++visits >> 8}.${visits & 255}` }); const r = await req('/api/login', { email, code: c.demoCode, id: c.id }); return { email, token: r.token, me: r.me }; }
+export async function login(email = `u${++n}@example.test`) { const from = { 'x-forwarded-for': `10.9.${++visits >> 8}.${visits & 255}` }, c = await req('/api/code', { email }, from), r = await req('/api/login', { email, code: c.demoCode, id: c.id }, from); return { email, token: r.token, me: r.me }; }
 export const PROFILE = { name: 'Test', gender: 'f', langs: ['Derja'], interests: ['Music'] };
 export const AGREE = { photo: true, rules: true, lang: 'fr' };
 export const PHOTO = 'data:image/jpeg;base64,' + 'A'.repeat(400);
